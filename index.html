@@ -276,6 +276,28 @@ input[readonly]{border-bottom-style:solid;border-bottom-color:transparent}
 .file{position:relative;overflow:hidden;display:inline-flex;align-items:center}
 .file input{position:absolute;inset:0;opacity:0;min-height:0;cursor:pointer}
 
+/* 데이터 유실 안내 + 내보내기 선택 */
+.nb{display:flex;gap:10px;align-items:flex-start;border:1px solid #E8C8AB;border-left:3px solid var(--terra);background:var(--warm);border-radius:5px;padding:12px 13px;margin:0 0 12px}
+.nb .nbi{flex:none;font-size:15px;line-height:1.35;color:var(--terra)}
+.nb b{display:block;font-size:13.5px;font-weight:600}
+.nb p{margin:3px 0 0;font-size:12.5px;line-height:1.55;color:#7B5340}
+.nb p b{display:inline;font-size:inherit;color:var(--terra)}
+.exbtn{width:100%;margin:0 0 14px}
+.exm{margin-bottom:0;max-width:440px}
+.exo{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:5px;padding:14px 14px 13px;margin-top:8px;min-height:64px}
+.exo:active{border-color:var(--navy);background:var(--bg)}
+.exo .exi{flex:none;font-size:21px;line-height:1.15}
+.exo b{display:block;font-size:15px;font-weight:600}
+.exo small{display:block;font-size:12px;line-height:1.45;color:var(--mute);margin-top:3px}
+
+/* 로스터리 컵노트 기준 카드 */
+.rcn{background:var(--bg);border-style:dashed;margin:0 0 12px;padding:12px 14px 8px}
+.rch{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.rch b{font-size:12px;letter-spacing:.26em;font-weight:600}
+.rch small{font-size:9.5px;letter-spacing:.18em;color:var(--faint)}
+.rcn .f{padding-top:6px}
+.rcn .cap{margin-top:2px}
+
 /* tabbar */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,255,255,.98);border-top:1px solid var(--line);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .tabs div{display:grid;grid-template-columns:repeat(4,1fr);max-width:880px;margin:0 auto}
@@ -449,6 +471,12 @@ input[readonly]{border-bottom-style:solid;border-bottom-color:transparent}
  <section class="panel" id="p-flavor" role="tabpanel" aria-labelledby="t-flavor"></section>
  <section class="panel" id="p-box" role="tabpanel" aria-labelledby="t-box">
   <div class="sh"><b>☰</b><h2>MY BEAN BOX</h2><small>봉지를 탭하면 그 원두로 전환</small></div>
+  <div class="nb" role="note">
+   <span class="nbi" aria-hidden="true">⚠️</span>
+   <div><b>기록은 이 브라우저에만 저장돼요</b>
+    <p>브라우저 데이터 전체 삭제(Safari ‘방문 기록 및 웹사이트 데이터 지우기’) 시 기록이 지워질 수 있어요. 소중한 기록은 주기적으로 <b>데이터 내보내기</b>로 보관하세요.</p></div>
+  </div>
+  <button class="btn pri exbtn" data-act="exportSheet">↧ 데이터 내보내기 · PDF / 저장 파일</button>
   <div class="tools">
    <div class="f search" style="padding:0"><label class="lb" for="q">검색</label><input id="q" type="search" placeholder="원두명 · 로스터리 · 산지" autocomplete="off"></div>
    <div class="seg" role="tablist" aria-label="정렬" id="sortSeg">
@@ -460,7 +488,17 @@ input[readonly]{border-bottom-style:solid;border-bottom-color:transparent}
  </section>
  <section class="panel" id="p-backup" role="tabpanel" aria-labelledby="t-backup">
   <div class="sh"><b>↧</b><h2>BACKUP · PDF</h2><small>이 기기 브라우저에만 저장됩니다 — 가끔 백업하세요</small></div>
+  <div class="nb" role="note">
+   <span class="nbi" aria-hidden="true">⚠️</span>
+   <div><b>기록은 이 브라우저에만 저장돼요</b>
+    <p>브라우저 데이터 전체 삭제(Safari ‘방문 기록 및 웹사이트 데이터 지우기’) 시 기록이 지워질 수 있어요. 소중한 기록은 주기적으로 <b>데이터 내보내기</b>로 보관하세요.</p></div>
+  </div>
   <div class="bk">
+   <div class="card">
+    <h3>데이터 내보내기</h3>
+    <p>PDF로 인쇄해 보관하거나, 모든 원두를 저장 파일(.json)로 백업합니다. 버튼을 누르면 형식을 고를 수 있어요.</p>
+    <button class="btn pri wide" data-act="exportSheet">데이터 내보내기</button>
+   </div>
    <div class="card">
     <h3>JSON 내보내기</h3>
     <p>모든 봉지를 한 파일로 저장합니다. iPhone에서는 공유 시트가 열려요(파일에 저장 · AirDrop).</p>
@@ -720,6 +758,11 @@ const lastIce=b=>{const a=b.tune.ice;return a[a.length-1].ice||''};
 /* ---------- page 2 ---------- */
 function renderFlavor(){const b=bag(),T=b.tastings,ti=Math.min(Math.max(0,parseInt(b.tst,10)||0),T.length-1),tp=T[ti];
  $('#p-flavor').innerHTML=`
+ <div class="card rcn">
+  <div class="rch"><span aria-hidden="true">🏷️</span><b>로스터리 제공 컵노트</b><small>ROASTER'S CUP NOTES · 기준</small></div>
+  <div class="f"><label class="lb" for="f_cup_notes">원두 라벨에 적힌 공식 컵노트 <em>REFERENCE</em></label><textarea id="f_cup_notes" data-k="info.notes" rows="2" placeholder="예) 자스민 · 백도 · 홍차">${esc(b.info.notes||'')}</textarea></div>
+  <p class="cap">01 원두 기록의 ‘로스터 공식 컵노트’와 같은 칸이에요 — 어느 쪽에서 고쳐도 함께 바뀝니다. 테이스팅을 바꿔도 이 노트는 원두당 1개로 유지됩니다.</p>
+ </div>
  <div class="tsbox">
   <div class="tsh"><b>테이스팅 기록</b><small>${pad(ti+1)} / ${pad(T.length)} · 한 봉지에 여러 번</small></div>
   <div class="tsbar" role="tablist" aria-label="테이스팅 선택">${T.map((x,i)=>`<button type="button" role="tab" class="tchip" aria-selected="${i===ti}" data-tst="${i}"><b>${pad(i+1)}</b><span>${esc(x.label||`${i+1}차 테이스팅`)}</span></button>`).join('')}<button type="button" class="tchip add" data-act="addTasting"><b>+</b><span>테이스팅 추가</span></button></div>
@@ -815,6 +858,18 @@ function openSheet(){closeSheet();const ov=document.createElement('div');ov.clas
  <button type="button" class="btn pri wide" data-act="newBag">+ 새 원두</button><button type="button" class="btn wide" data-act="closeSheet">닫기</button></div>`;
  ov.addEventListener('click',e=>{if(e.target===ov)closeSheet()});$('#layer').appendChild(ov);}
 function closeSheet(){const s=$('#sheetOv');if(s)s.remove()}
+function openExportSheet(){closeExportSheet();const ov=document.createElement('div');ov.className='ov';ov.id='exportOv';ov.style.alignItems='center';
+ ov.innerHTML=`<div class="modal exm" role="dialog" aria-modal="true" aria-labelledby="ext"><h3 id="ext">데이터 내보내기</h3>
+ <p>어떤 형식으로 내보낼까요?</p>
+ <button type="button" class="exo" data-exp="pdf"><span class="exi" aria-hidden="true">📄</span><span><b>PDF로 내보내기</b><small>A4 인쇄 · PDF 저장 — 지금 원두의 앞·뒷면 두 장</small></span></button>
+ <button type="button" class="exo" data-exp="json"><span class="exi" aria-hidden="true">💾</span><span><b>저장 데이터(.json)</b><small>모든 원두 기록 · 나중에 ‘가져오기’로 100% 복원</small></span></button>
+ <div class="row"><button type="button" class="btn" data-exp="close">취소</button></div></div>`;
+ ov.addEventListener('click',e=>{const t=e.target.closest('[data-exp]');
+  if(!t){if(e.target===ov)closeExportSheet();return}
+  const k=t.dataset.exp;closeExportSheet();
+  if(k==='pdf')ACT.print();else if(k==='json')doExport();});
+ $('#layer').appendChild(ov);const f=$('.exo',ov);if(f)f.focus();}
+function closeExportSheet(){const o=$('#exportOv');if(o)o.remove()}
 
 /* ---------- navigation ---------- */
 function go(tab,scroll=true){S.tab=tab;$$('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.tab===tab));$$('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+tab));
@@ -936,6 +991,7 @@ function onField(e){const el=e.target.closest('[data-k]');if(!el||el.readOnly)re
  if(k==='dose'||/^log\.\d+\.dose$/.test(k))updateGauge();
  if(k.endsWith('.date')||k==='info.openDate')updateDp();
  if(k==='info.name')renderHeader();
+ if(k==='info.notes')$$('[data-k="info.notes"]').forEach(x=>{if(x!==el&&x.value!==el.value)x.value=el.value});
  if(k==='t.label'){const i=Math.min(Math.max(0,b.tst|0),b.tastings.length-1),c=$('#p-flavor [data-tst="'+i+'"] span');if(c)c.textContent=el.value.trim()||(i+1)+'차 테이스팅';const h=$('#p-flavor .sh small');if(h)h.textContent='테이스팅 '+pad(i+1)+(el.value.trim()?' · '+el.value.trim():'')+' — 1 아쉬움 ~ 5 강함'}
  save();}
 document.addEventListener('input',onField);
@@ -959,7 +1015,7 @@ const ACT={
  lockStage:async(t,d)=>{const b=bag(),i=+d.i,s=b.tune[b.track][i];if(!(s.bean||s.water)){toast('이 단계의 원두·물을 먼저 채워 주세요');return}if(b.locked&&!await ask('인생 레시피를 바꿀까요?','이미 잠긴 레시피를 이 단계로 덮어씁니다.','덮어쓰기'))return;pullFinal(b,s);b.locked=true;b.lockedAt=today();touch();renderTuning();renderHeader();renderBest();save();toast(`${i+1}차 레시피로 잠갔어요 — 향미·커브 탭 07`)},
  addTasting:()=>{const b=bag();b.tastings.push(tasting0());b.tst=b.tastings.length-1;touch();renderFlavor();save();const bar=$('.tsbar');if(bar)bar.scrollLeft=bar.scrollWidth;const n=$('#f_t_label');if(n)n.focus();toast(`${b.tastings.length}차 테이스팅을 추가했어요`)},
  delTasting:async()=>{const b=bag();if(b.tastings.length<2){toast('테이스팅은 최소 1개가 필요해요');return}const i=Math.min(Math.max(0,b.tst|0),b.tastings.length-1);if(!await ask(`${i+1}차 테이스팅을 지울까요?`,'이 테이스팅의 향미·온도·피니시 기록이 지워집니다.','삭제',true))return;b.tastings.splice(i,1);b.tst=Math.max(0,i-1);touch();renderFlavor();save();toast('테이스팅을 지웠어요')},
- export:doExport,copyExp,importTa:()=>{const v=$('#impTa').value.trim();if(v)importData(v);else toast('붙여넣은 내용이 없어요')},
+ export:doExport,exportSheet:openExportSheet,copyExp,importTa:()=>{const v=$('#impTa').value.trim();if(v)importData(v);else toast('붙여넣은 내용이 없어요')},
  print:()=>{saveNow();buildPrint();$('#prNote').hidden=false;try{window.print()}catch(e){}},
  reset:doReset
 };
@@ -981,7 +1037,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-ope
  if(d.act&&ACT[d.act])ACT[d.act](t,d);
 });
 $('#q').addEventListener('input',e=>{q=e.target.value;renderBox()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();closeExportSheet()}});
 window.addEventListener('pagehide',saveNow);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveNow()});
 window.addEventListener('beforeprint',()=>{try{buildPrint()}catch(e){}});
