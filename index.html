@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Coffee Lab">
+<meta name="theme-color" content="#FAFAF7">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%23FAFAF7'/%3E%3Ccircle cx='90' cy='90' r='78' fill='%2323282B'/%3E%3Ctext x='82' y='108' font-family='Helvetica Neue,Arial' font-weight='700' font-size='54' fill='%23fff' text-anchor='middle'%3E100%3C/text%3E%3Ctext x='136' y='84' font-family='Helvetica Neue,Arial' font-weight='600' font-size='24' fill='%23fff'%3Eg%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2323282B'/%3E%3Ctext x='30' y='40' font-family='Arial' font-weight='700' font-size='20' fill='%23fff' text-anchor='middle'%3E100%3C/text%3E%3C/svg%3E">
+<title>Coffee Lab Sheet</title>
+<style>
+/* VOICE: 인쇄된 커피 랩 시트 — 조용하고 정확한 기록지
+   IDEA: 사용자가 만든 A4 양면 테이스팅 기록지를 손에 쥐는 앱으로
+   PICTURE: 소진 게이지, 8축 향미 레이더, 온도 커브
+   COLOUR and TYPE: 종이 #FAFAF7, 잉크, 네이비 ICE / 테라코타 HOT, 대문자 자간 라벨 + tabular 숫자
+   LAYOUT: 고정 헤더 + 하단 탭바 4개, 한 열 카드, 넓은 화면에서 2열 */
+:root{color-scheme:light;--bg:#FAFAF7;--card:#fff;--line:#D9D6CF;--ink:#23282B;--mute:#6E7075;--faint:#A3A097;--navy:#22384A;--terra:#A24E2A;--ice:#E9F0F7;--warm:#FBEDE3;--hh:76px;--sans:-apple-system,BlinkMacSystemFont,system-ui,"Helvetica Neue","Apple SD Gothic Neo","Noto Sans KR",Arial,sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{overscroll-behavior-y:contain;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);overscroll-behavior-y:contain;overflow-x:clip;-webkit-text-size-adjust:100%}
+.tn,input{font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button,.bc{transition:transform .08s ease}
+button:active{transform:scale(.98)}
+:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* header */
+.top{position:fixed;top:0;left:0;right:0;z-index:30;background:var(--bg);border-bottom:1.5px solid var(--ink);padding:calc(env(safe-area-inset-top) + 7px) max(16px,env(safe-area-inset-right)) 7px max(16px,env(safe-area-inset-left))}
+.hrow{display:flex;align-items:center;gap:10px;max-width:880px;margin:0 auto}
+.wm{font-weight:800;font-size:34px;line-height:1;letter-spacing:-.03em;padding-right:10px;border-right:1px solid var(--ink);flex:none}
+.wm sup{font-size:14px;font-weight:600;vertical-align:top;margin-left:1px;position:relative;top:2px}
+.t1{flex:1;font-size:11px;letter-spacing:.3em;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bagbtn{display:flex;align-items:center;gap:6px;border:0;background:none;padding:0;min-height:28px;width:100%;max-width:880px;margin:3px auto 0;text-align:left}
+.bagbtn #hName{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.bagbtn svg{flex:none;width:12px;height:12px}
+.pill{flex:none;font-size:10.5px;letter-spacing:.08em;border:1px solid var(--line);border-radius:3px;padding:0 5px;color:var(--mute)}
+.lockbadge{flex:none;font-size:9.5px;letter-spacing:.18em;background:var(--ink);color:#fff;border-radius:2px;padding:1px 5px}
+.hs{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.sv{font-size:10.5px;color:var(--mute);white-space:nowrap}
+.sv::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#7a9a7e;margin-right:5px;vertical-align:1px}
+.sv.busy::before{background:var(--faint)}
+.ic{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);background:#fff;border-radius:4px;padding:0}
+.ic svg{width:18px;height:18px}
+.hs .ic{width:36px;height:36px}
+
+/* layout */
+main{max-width:880px;margin:0 auto;padding:calc(var(--hh) + 6px) max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 92px) max(16px,env(safe-area-inset-left))}
+.panel{display:none}
+.panel.on{display:block;animation:in .12s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.panel.on{animation:none}button:active{transform:none}}
+.sh{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;border-bottom:1px solid var(--line);padding:26px 0 7px;margin-bottom:12px}
+.sh b{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.sh h2{margin:0;font-size:12.5px;font-weight:500;letter-spacing:.3em}
+.sh small{margin-left:auto;font-size:11px;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:5px;padding:14px 14px 10px}
+.mini{font-size:11.5px;letter-spacing:.3em;font-weight:500;margin:22px 0 8px}
+.cap{font-size:11.5px;color:var(--mute);margin:6px 0 0}
+.empty{font-size:13px;color:var(--mute);border:1px dashed var(--line);border-radius:5px;padding:16px;text-align:center;margin:0 0 10px}
+
+/* fields */
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:2px 16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.w2{grid-column:1/-1}
+@media(min-width:620px){.w2{grid-column:span 2}}
+.f{padding-top:8px}
+.lb{display:block;font-size:12px;color:var(--ink);line-height:1.3}
+.lb em{font-style:normal;font-size:9.5px;letter-spacing:.2em;color:var(--faint);margin-left:3px}
+.lb i{font-style:normal;float:right;font-size:10px;color:var(--faint)}
+input,textarea,select{font:16px/1.4 var(--sans);width:100%;border:0;border-bottom:1px dashed #C9C5BC;background:transparent;color:var(--ink);padding:9px 0 7px;min-height:44px;border-radius:0;-webkit-appearance:none;appearance:none}
+textarea{resize:vertical;min-height:64px;line-height:1.5}
+input[type=date]{min-width:0;display:block}
+input::placeholder,textarea::placeholder{color:#BDB9B0}
+input:focus,textarea:focus{outline:none;border-bottom:1px solid var(--navy)}
+input[readonly]{border-bottom-style:solid;border-bottom-color:transparent}
+.iw{display:flex;align-items:center;gap:4px}
+.unit{font-size:12px;color:var(--mute);flex:none}
+
+/* buttons */
+.btn{min-height:44px;border:1px solid var(--ink);background:#fff;border-radius:4px;padding:0 16px;font-size:14px;letter-spacing:.04em}
+.btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.sm{min-height:40px;font-size:12.5px;padding:0 12px;border-color:var(--line)}
+.btn.wide{width:100%;margin-top:10px}
+.btn.danger{border-color:var(--terra);color:var(--terra)}
+.btn small{opacity:.75;font-size:11px;margin-left:4px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:4px;overflow:hidden}
+.seg button{min-height:40px;min-width:64px;border:0;background:#fff;padding:0 14px;font-size:13px;letter-spacing:.08em}
+.seg button+button{border-left:1px solid var(--ink)}
+.seg button[aria-selected=true],.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+
+/* roast */
+.roast{display:grid;grid-template-columns:repeat(8,1fr);border:1px solid #BDB9B0;margin-top:8px}
+.roast button{height:44px;border:0;border-right:1px solid rgba(255,255,255,.5);padding:0;position:relative}
+.roast button span{font-size:10px;color:rgba(35,40,43,.55)}
+.roast button:nth-child(n+5) span{color:rgba(255,255,255,.75)}
+.roast button.on{outline:2px solid var(--ink);outline-offset:-2px;z-index:1}
+.roast button.on::after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-5px;border:5px solid transparent;border-top-color:var(--ink);border-bottom:0}
+
+/* journey */
+.jtop{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.jtop .dose{width:120px;padding-top:0}
+.gnum{display:grid;grid-template-columns:repeat(3,1fr);margin:14px 0 12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.gnum div{padding:8px 0 8px 10px;border-left:1px solid var(--line)}
+.gnum div:first-child{border-left:0;padding-left:0}
+.gnum b{display:block;font-size:clamp(22px,7vw,30px);font-weight:700;line-height:1.1}
+.gnum span{font-size:11px;color:var(--mute)}
+.gbar{position:relative;height:34px;border:1px solid var(--ink);background:repeating-linear-gradient(90deg,#fff 0 6px,#fff 6px)}
+.gbar>i{position:absolute;left:0;top:0;bottom:0;background:var(--navy);transition:width .25s}
+.gbar.hot>i{background:var(--terra)}
+.gbar em{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.85)}
+.gbar u{position:absolute;bottom:0;width:1px;height:7px;background:var(--ink);opacity:.45}
+.gt{position:relative;height:18px;font-size:10px;color:var(--faint)}
+.gt span{position:absolute;top:3px;transform:translateX(-50%)}
+.gt span:first-child{transform:none}.gt span:last-child{transform:translateX(-100%)}
+.gl{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.15em;color:var(--mute);margin-top:12px}
+.gw{margin:6px 0 0;font-size:13px;color:var(--terra);font-weight:600}
+.gw:empty{display:none}
+
+/* tuning */
+.trk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.trk button{display:flex;align-items:center;gap:8px;min-height:52px;border:1px solid var(--line);background:#fff;border-radius:5px;padding:0 12px;text-align:left}
+.trk button svg{width:22px;height:22px;flex:none}
+.trk b{font-size:17px;letter-spacing:.3em;font-weight:600}
+.trk small{font-size:9.5px;letter-spacing:.15em;color:var(--mute);margin-left:auto;white-space:nowrap}
+@media(max-width:440px){.trk small{display:none}}
+.trk .ice[aria-selected=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.trk .hot[aria-selected=true]{background:var(--terra);border-color:var(--terra);color:#fff}
+.trk [aria-selected=true] small{color:rgba(255,255,255,.75)}
+.tl{--c:var(--navy)}
+.tl.hot{--c:var(--terra)}
+.tc{background:#fff;border:1px solid var(--line);border-radius:5px;padding:12px 14px}
+.tc.fin{border:1.5px solid var(--c)}
+.tl.ice .tc.fin{background:var(--ice)}
+.tl.hot .tc.fin{background:var(--warm)}
+.tch{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.no{display:inline-grid;place-items:center;min-width:32px;height:24px;border:1px solid var(--c,var(--ink));color:var(--c,var(--ink));font-size:11px;border-radius:2px;font-variant-numeric:tabular-nums}
+.tc.fin .no{background:var(--c);color:#fff}
+.tch b{font-size:13px;letter-spacing:.22em;font-weight:600}
+.tch small{font-size:11px;color:var(--mute)}
+.dp{margin-left:auto;font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}
+.arr{display:flex;justify-content:flex-start;padding:2px 0 2px 28px;color:var(--c)}
+.arr svg{width:14px;height:22px}
+.dg{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 18px;margin-top:6px}
+.dr{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.dl{font-size:12.5px;white-space:nowrap}
+.dots{display:flex}
+.dot{width:36px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center}
+.dot::before{content:'';width:17px;height:17px;border:1px solid #9C988F;border-radius:50%;box-sizing:border-box;transition:background .1s}
+.dot.on::before{background:var(--c,var(--navy));border-color:var(--c,var(--navy))}
+.stars .dot::before{border:0;border-radius:0;width:19px;height:19px;background:#D9D6CF;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+.stars .dot.on::before{background:var(--ink)}
+.lockb{width:100%;margin-top:14px;min-height:50px;display:flex;align-items:center;justify-content:center;gap:8px;border:1.5px solid var(--c);color:var(--c);background:#fff;border-radius:5px;letter-spacing:.06em}
+.lockb svg{width:18px;height:18px}
+
+/* log */
+.lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-bottom:4px}
+.lc{background:#fff;border:1px solid var(--line);border-radius:5px;padding:8px 12px 6px}
+.lch{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.lch input{width:auto;flex:1;max-width:150px;min-height:40px;border-bottom:0;padding:4px 0;font-size:16px}
+.lch .dp{margin-left:0}
+.ox{display:flex;margin-left:auto;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.ox button{width:40px;height:38px;border:0;background:#fff;font-size:16px;color:var(--faint)}
+.ox button+button{border-left:1px solid var(--line)}
+.ox button[aria-pressed=true].i{background:var(--navy);color:#fff}
+.ox button[aria-pressed=true].h{background:var(--terra);color:#fff}
+.lc .ic{width:38px;height:38px;border-color:transparent}
+.lg2{grid-template-columns:1fr!important}
+
+/* flavor */
+.fp{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:center}
+@media(min-width:700px){.fp{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}
+.radarw{background:#fff;border:1px solid var(--line);border-radius:5px;padding:6px}
+.radarw svg{display:block;width:100%;height:auto}
+.top3 ol{list-style:none;margin:0;padding:0;counter-reset:t}
+.top3 li{counter-increment:t;display:flex;align-items:baseline;gap:10px;border-bottom:1px solid var(--line);padding:9px 0;min-height:44px}
+.top3 li::before{content:counter(t);display:inline-grid;place-items:center;width:22px;height:22px;border:1px solid var(--ink);border-radius:50%;font-size:11px;flex:none}
+.top3 li b{font-size:15px;font-weight:600}
+.top3 li small{margin-left:auto;font-size:11px;color:var(--mute)}
+.top3 li.nil{color:var(--faint)}
+.top3 .mini{margin-top:6px}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;margin-top:12px}
+.cat{background:#fff;border:1px solid var(--line);border-radius:5px;padding:8px 12px 4px}
+.cth{display:flex;align-items:center;gap:8px;padding-bottom:4px;border-bottom:1px solid var(--line);margin-bottom:2px}
+.cth i{width:8px;height:8px;border-radius:50%;background:var(--ink)}
+.cth b{font-size:14px;font-weight:600;letter-spacing:.06em}
+.cth small{font-size:10px;color:var(--faint);letter-spacing:.1em}
+.cth .ca{margin-left:auto;font-size:11px;color:var(--navy)}
+.cat .dl{font-size:13.5px}
+.ph{background:#fff;border:1px solid var(--line);border-radius:5px;padding:10px 12px;margin-bottom:8px}
+.phh{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
+.phh b{font-size:12.5px;letter-spacing:.28em;font-weight:600}
+.phh small{font-size:11px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:36px;border:1px solid var(--line);background:#fff;border-radius:18px;padding:0 13px;font-size:13.5px}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip.cu{border-style:dashed}
+.addt{display:flex;gap:8px;align-items:center;margin-top:4px}
+.addt input{flex:1}
+
+/* temp curve */
+.curve{padding:8px}
+.curve svg{display:block;width:100%;height:auto}
+.tcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}
+.tcard{background:#fff;border:1px solid var(--line);border-top:3px solid var(--k);border-radius:4px;padding:10px 12px}
+.tcard .tch{border:0;padding:0}
+.tcard .tch b{color:var(--k)}
+
+/* finish + best */
+.pick{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-top:14px}
+.pick>span{font-size:12px;min-width:72px}
+.best{margin-top:12px;border:1.5px solid var(--ink);border-radius:5px;background:#F4F3EF;padding:14px}
+.best.locked{background:#fff}
+.bh{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.bh b{display:block;font-size:13px;letter-spacing:.3em;font-weight:600}
+.bh small{font-size:11px;color:var(--mute)}
+.lockt{width:48px;height:48px;border:1px solid var(--ink);border-radius:5px;background:#fff;display:grid;place-items:center;flex:none}
+.lockt svg{width:22px;height:22px}
+.best.locked .lockt{background:var(--ink);color:#fff}
+.rc{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:0 16px;margin:6px 0 0}
+.rc div{border-bottom:1px solid var(--line);padding:8px 0}
+.rc dt{font-size:11px;color:var(--mute)}
+.rc dd{margin:0;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* box */
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tools .search{flex:1 1 200px}
+.bl{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;margin-top:12px}
+.bcw{position:relative}
+.bc{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:5px;padding:12px 56px 12px 14px}
+.bc.cur{border-color:var(--navy);box-shadow:inset 3px 0 0 var(--navy)}
+.bc b{display:block;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bc .m{display:block;font-size:12px;color:var(--mute);margin-top:2px}
+.ub{display:block;height:6px;background:#EEECE7;margin:10px 0 6px;position:relative}
+.ub i{position:absolute;left:0;top:0;bottom:0;background:var(--navy)}
+.ub.hot i{background:var(--terra)}
+.bc .mm{display:flex;gap:10px;font-size:11.5px;color:var(--mute);flex-wrap:wrap}
+.bc .mm .lk{color:var(--ink);font-weight:600;letter-spacing:.14em}
+.bcw .ic{position:absolute;right:6px;top:6px;border-color:transparent;background:transparent}
+
+/* backup */
+.bk{display:grid;gap:12px}
+.bk .card h3{margin:0 0 4px;font-size:12px;letter-spacing:.28em;font-weight:600}
+.bk .card p{font-size:13px;color:var(--mute);margin:0 0 6px}
+.radio{display:flex;gap:16px;flex-wrap:wrap;margin:6px 0}
+.radio label{display:flex;align-items:center;gap:6px;min-height:44px;font-size:14px}
+.radio input{width:20px;height:20px;min-height:0;-webkit-appearance:radio;appearance:auto;accent-color:var(--navy)}
+.steps{margin:6px 0 0;padding-left:20px;font-size:14px}
+.steps li{padding:3px 0}
+.file{position:relative;overflow:hidden;display:inline-flex;align-items:center}
+.file input{position:absolute;inset:0;opacity:0;min-height:0;cursor:pointer}
+
+/* tabbar */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,255,255,.98);border-top:1px solid var(--line);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.tabs div{display:grid;grid-template-columns:repeat(4,1fr);max-width:880px;margin:0 auto}
+.tab{min-height:56px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#8C8A84;font-size:10.5px;letter-spacing:.02em;padding:6px 0 4px}
+.tab svg{width:23px;height:23px}
+.tab[aria-selected=true]{color:var(--navy);font-weight:600}
+
+/* sheet / modal / toast */
+.ov{position:fixed;inset:0;z-index:50;background:rgba(35,40,43,.38);display:flex;align-items:flex-end;justify-content:center;animation:fade .12s}
+@keyframes fade{from{opacity:0}}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:82vh;overflow:auto;border-radius:6px 6px 0 0;padding:14px 16px calc(env(safe-area-inset-bottom) + 16px);overscroll-behavior:contain}
+.sheet .bar{width:36px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 10px}
+.sheet h3{margin:0 0 8px;font-size:12px;letter-spacing:.3em;font-weight:600}
+.srow{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line)}
+.srow>button:first-child{flex:1;text-align:left;border:0;background:none;min-height:56px;padding:6px 0}
+.srow b{display:block;font-size:15px}
+.srow small{font-size:12px;color:var(--mute)}
+.srow.cur b::after{content:' · 사용 중';font-weight:400;font-size:11px;color:var(--navy)}
+.modal{background:#fff;width:calc(100% - 32px);max-width:400px;border-radius:6px;padding:18px;margin-bottom:calc(env(safe-area-inset-bottom) + 30vh)}
+.modal h3{margin:0 0 6px;font-size:17px}
+.modal p{margin:0 0 14px;color:var(--mute);font-size:14px}
+.modal .row{justify-content:flex-end}
+.modal .ok{background:var(--ink);color:#fff}
+.modal .ok.danger{background:var(--terra);border-color:var(--terra);color:#fff}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 72px);transform:translateX(-50%);z-index:60;background:var(--ink);color:#fff;font-size:13px;padding:10px 14px;border-radius:4px;max-width:calc(100% - 32px);text-align:center;animation:fade .15s}
+
+/* print — 전용 A4 2장 시트 (화면에서는 숨김) */
+#printSheet{display:none}
+@media print{
+#printSheet @page{size:A4;margin:10mm}
+ html,body{background:#fff}
+ body>*:not(#printSheet){display:none!important}
+ #printSheet{display:block!important;width:190mm;color:#23282B;font:8pt/1.35 var(--sans);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ #printSheet *{box-sizing:border-box}
+ #printSheet .ps{page-break-after:always;break-after:page}
+ #printSheet .ps:last-child{page-break-after:auto;break-after:auto}
+ #printSheet .ps-hd{display:flex;align-items:flex-end;gap:3mm;border-bottom:1.1pt solid #23282B;padding-bottom:1.8mm;margin-bottom:2mm}
+ #printSheet .ps-wm{font-weight:800;font-size:30pt;line-height:.82;letter-spacing:-1.4pt;flex:none}
+ #printSheet .ps-wm sup{font-size:12pt;vertical-align:top;position:relative;top:1mm;margin-left:.4mm}
+ #printSheet .ps-tt{border-left:.8pt solid #23282B;padding-left:3mm;flex:1}
+ #printSheet .ps-tt b{display:block;font-size:9pt;letter-spacing:3.4pt;font-weight:500}
+ #printSheet .ps-tt span{display:block;font-size:6.2pt;color:#6E7075;letter-spacing:.5pt}
+ #printSheet .ps-rt{flex:none;text-align:right;font-size:6.2pt;letter-spacing:.7pt;color:#23282B;line-height:1.9}
+ #printSheet .ps-rt .bx{font-size:7pt}
+ #printSheet .ps-lock{display:inline-block;background:#23282B;color:#fff;font-size:5.6pt;letter-spacing:1.4pt;padding:.3mm 1mm;margin-left:1mm}
+
+ #printSheet .ps-sh{display:flex;align-items:baseline;gap:3mm;border-bottom:.6pt solid #D9D6CF;padding:2.2mm 0 .9mm;margin-bottom:1.3mm}
+ #printSheet .ps-sh b{font-size:12.5pt;line-height:1}
+ #printSheet .ps-sh h3{margin:0;font-size:7pt;font-weight:500;letter-spacing:2.6pt}
+ #printSheet .ps-sh span{margin-left:auto;font-size:6pt;color:#6E7075}
+
+ #printSheet .ps-f{border-bottom:.5pt dotted #B9B5AC;padding-bottom:.9mm;min-width:0}
+ #printSheet .ps-f label{display:block;font-size:5.6pt;letter-spacing:.7pt;color:#6E7075;margin-bottom:.5mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #printSheet .ps-f div{font-size:8.4pt;min-height:3.9mm;line-height:1.2;word-break:break-word}
+ #printSheet .ps-f .pp{display:inline-block;width:0;min-height:2.4mm;border:0;padding:0;margin:0;background:none;box-shadow:none}
+ #printSheet .ps-row{display:grid;gap:1mm 4mm;margin-bottom:1.6mm}
+ #printSheet .ps-r1{grid-template-columns:2.2fr 2.2fr 1fr 1fr}
+ #printSheet .ps-r2{grid-template-columns:1.4fr 1.4fr .8fr 1fr 1fr}
+ #printSheet .ps-r3{grid-template-columns:1.2fr 1.2fr}
+ #printSheet .ps-roast{background:#F3F0EB;padding:1mm 1.4mm;font-size:5.6pt;color:#6E7075;border:.4pt solid #D9D6CF;margin-bottom:.6mm}
+ #printSheet .ps-rl{display:grid;grid-template-columns:repeat(8,1fr);border:.4pt solid #23282B}
+ #printSheet .ps-rl i{display:block;height:4.2mm;border-right:.4pt solid rgba(0,0,0,.12);position:relative;font-style:normal}
+ #printSheet .ps-rl i:last-child{border-right:0}
+ #printSheet .ps-rl i b{position:absolute;left:.6mm;top:.4mm;font-size:5pt;color:rgba(0,0,0,.45);font-weight:400}
+ #printSheet .ps-rl i.on{box-shadow:inset 0 0 0 .9pt #23282B}
+ #printSheet .ps-sc>div.z{width:7mm;border-right:.4pt solid #23282B;padding:.8mm 1mm}
+
+ #printSheet .ps-jgw{margin-bottom:1.5mm}
+ #printSheet .ps-sc{display:grid;border:.4pt solid #23282B;border-right:0}
+ #printSheet .ps-sc>div{position:relative;border-right:.4pt solid #23282B;padding:.8mm 1mm 1.4mm;min-height:9mm}
+ #printSheet .ps-sc .w{font-size:5.8pt;letter-spacing:.3pt;color:#23282B;font-variant-numeric:tabular-nums}
+ #printSheet .ps-sc .c{position:absolute;left:1mm;bottom:1.1mm;width:4.2mm;height:4.2mm;border:.5pt solid #23282B;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:4.6pt;color:#23282B}
+ #printSheet .ps-sc .c i{font-style:italic;font-size:4.2pt;color:#6E7075;margin-left:.2mm}
+ #printSheet .ps-sc>div.on{background:#EFEDE8}
+ #printSheet .ps-sc>div.cur{background:#23282B}
+ #printSheet .ps-sc>div.cur .w{color:#fff}
+ #printSheet .ps-sc>div.cur .c{border-color:#fff;color:#fff}
+ #printSheet .ps-sc>div.cur .c i{color:#ddd}
+ #printSheet .ps-jg{display:flex;align-items:baseline;gap:5mm;font-size:6.2pt;color:#6E7075;margin-top:1.2mm}
+ #printSheet .ps-jg b{color:#23282B;font-size:8.4pt;font-weight:600}
+
+ #printSheet .ps-duo{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+ #printSheet .ps-trk{border:.5pt solid #D9D6CF}
+ #printSheet .ps-trk .th{display:flex;align-items:center;gap:2mm;padding:1.5mm 2mm;font-size:6.4pt;letter-spacing:2pt;color:#fff}
+ #printSheet .ps-trk.ice .th{background:#22384A}.ps-trk.hot .th{background:#A24E2A}
+ #printSheet .ps-trk .th b{font-size:8pt;letter-spacing:1.6pt}
+ #printSheet .ps-trk .th span{margin-left:auto;font-size:5.4pt;letter-spacing:1pt;opacity:.85}
+ #printSheet .ps-st{padding:.9mm 1.6mm 1mm;border-top:.4pt solid #D9D6CF}
+ #printSheet .ps-st.first{border-top:0}
+ #printSheet .ps-st.fin.ice{background:#E9F0F7}.ps-st.fin.hot{background:#FBEDE3}
+ #printSheet .ps-sth{display:flex;align-items:center;gap:1.6mm;padding-bottom:.5mm;margin-bottom:.7mm;border-bottom:.4pt dotted #CFCBC2}
+ #printSheet .ps-sth .pno{border:.5pt solid #23282B;padding:0 .7mm;font-size:4.9pt;line-height:2.9mm}
+ #printSheet .ps-sth b{font-size:6.4pt;letter-spacing:1.2pt;font-weight:600}
+ #printSheet .ps-sth small{font-size:5.4pt;color:#6E7075}
+ #printSheet .ps-sth .pdp{margin-left:auto;font-size:5.4pt;color:#6E7075;letter-spacing:.4pt}
+ #printSheet .ps-pf{display:grid;grid-template-columns:repeat(4,1fr);gap:0 2.4mm}
+ #printSheet .ps-pf .ps-f{padding-bottom:.6mm}
+ #printSheet .ps-pf .ps-f label{font-size:4.6pt;margin-bottom:.1mm;letter-spacing:.4pt}
+ #printSheet .ps-pf .ps-f div{font-size:6.6pt;min-height:2.8mm;line-height:1.1}
+ #printSheet .ps-pf .wide{grid-column:span 2}
+ #printSheet .ps-dg{display:grid;grid-template-columns:1fr 1fr;gap:0 3mm;margin-top:.6mm}
+ #printSheet .ps-dg .r{display:flex;align-items:center;justify-content:space-between;font-size:5.2pt;border-bottom:.4pt dotted #CFCBC2;padding:.3mm 0;margin:0;gap:0}
+ #printSheet .ps-dg .cir{display:flex;gap:.8mm}
+ #printSheet .ps-dg .cir i{width:2.2mm;height:2.2mm;border:.4pt solid #A3A097;border-radius:50%;display:block}
+ #printSheet .ps-dg .cir i.on{background:#23282B;border-color:#23282B}
+ #printSheet .ps-memo{margin-top:.6mm}
+ #printSheet .ps-memo .ps-f{border-bottom:.5pt dotted #B9B5AC}
+ #printSheet .ps-memo .ps-f label{font-size:4.6pt}
+ #printSheet .ps-memo .ps-f div{font-size:6.2pt;min-height:3mm}
+
+ #printSheet table.ps-lg{width:100%;border-collapse:collapse;margin-bottom:2mm;table-layout:fixed}
+ #printSheet table.ps-lg th{font-size:5.2pt;letter-spacing:.4pt;color:#6E7075;font-weight:400;text-align:left;border-bottom:.7pt solid #23282B;padding:.7mm .6mm}
+ #printSheet table.ps-lg td{border-bottom:.4pt solid #D9D6CF;height:5mm;padding:0 .6mm;font-size:6.9pt;vertical-align:middle;overflow:hidden}
+ #printSheet table.ps-lg tr.psblank td{height:4mm}
+ #printSheet table.ps-lg td.n{font-size:6pt;color:#6E7075;width:7mm}
+ #printSheet table.ps-lg td.s{font-size:6.6pt;letter-spacing:.6pt}
+ #printSheet table.ps-lg td.st{letter-spacing:1pt;color:#23282B}
+ #printSheet table.ps-lg .ox{font-size:6.4pt;letter-spacing:1.4pt;color:#6E7075}
+
+ #printSheet .ps-fp{display:grid;grid-template-columns:1fr 1fr 1fr 1fr 58mm;gap:2.6mm;align-items:start}
+ #printSheet .ps-cat{border:.5pt solid #D9D6CF;padding:.8mm 1.2mm}
+ #printSheet .ps-cat h4{margin:0 0 .7mm;font-size:5.6pt;letter-spacing:.7pt;display:flex;align-items:center;gap:1.2mm}
+ #printSheet .ps-cat h4 .pt{width:1.6mm;height:1.6mm;background:#23282B;border-radius:50%;display:inline-block}
+ #printSheet .ps-cat h4 .avg{margin-left:auto;font-weight:400;color:#6E7075;font-size:5.2pt}
+ #printSheet .ps-cat .r{display:flex;align-items:center;justify-content:space-between;font-size:5.4pt;padding:.16mm 0;margin:0;gap:0}
+ #printSheet .ps-cat .cir{display:flex;gap:.7mm}
+ #printSheet .ps-cat .cir i{width:2.2mm;height:2.2mm;border:.4pt solid #A3A097;border-radius:50%;display:block}
+ #printSheet .ps-cat .cir i.on{background:#23282B;border-color:#23282B}
+ #printSheet .ps-radar{grid-column:5;grid-row:1/span 2;border:.5pt solid #D9D6CF;padding:1.5mm;display:flex;flex-direction:column;align-items:center}
+ #printSheet .ps-radar svg{width:50mm;height:44mm}
+ #printSheet .ps-radar .top3{width:100%;margin-top:1mm}
+ #printSheet .ps-radar .top3 h5{margin:0 0 .6mm;font-size:5.4pt;letter-spacing:1.2pt;font-weight:500}
+ #printSheet .ps-radar .top3 div{display:flex;justify-content:space-between;font-size:5.6pt;border-bottom:.4pt dotted #CFCBC2;padding:.5mm 0}
+
+ #printSheet .ps-tri{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3mm;margin-bottom:1mm;align-items:start}
+ #printSheet .ps-tc{border:.5pt solid #D9D6CF;padding:0 0 1.4mm}
+ #printSheet .ps-tc .h{display:flex;align-items:baseline;gap:1.6mm;padding:1.1mm 1.8mm;color:#fff;font-size:5.4pt;letter-spacing:2pt}
+ #printSheet .ps-tc .h b{font-size:7pt;letter-spacing:1.8pt}
+ #printSheet .ps-tc .h span{font-size:5pt;opacity:.85;letter-spacing:.8pt}
+ #printSheet .ps-tc .b{padding:1.4mm 1.8mm 0}
+ #printSheet .ps-tc .ps-f div{font-size:6.8pt;min-height:3mm}
+ #printSheet .ps-tc .ps-f{margin-bottom:1mm}
+
+ #printSheet .ps-07{display:grid;grid-template-columns:1fr 78mm;gap:5mm}
+ #printSheet .ps-07 .ps-f div{font-size:7.6pt;min-height:3mm}
+ #printSheet .ps-best{border:1.1pt solid #23282B;padding:2.2mm 2.4mm}
+ #printSheet .ps-best h4{margin:0 0 1.4mm;font-size:6.4pt;letter-spacing:1.6pt;display:flex;align-items:center;gap:1.4mm}
+ #printSheet .ps-best dl{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:0 3mm}
+ #printSheet .ps-best dt{font-size:5pt;color:#6E7075;letter-spacing:.5pt;margin-top:.7mm}
+ #printSheet .ps-best dd{margin:0;font-size:7pt;border-bottom:.4pt dotted #B9B5AC;min-height:3.4mm}
+ #printSheet .ps-best .wide{grid-column:span 2}
+ #printSheet .ps-foot{font-size:5.2pt;color:#A3A097;letter-spacing:.4pt;margin-top:1mm;display:flex;justify-content:space-between}
+}
+</style>
+</head>
+<body>
+<header class="top" id="hdr">
+ <div class="hrow">
+  <div class="wm" aria-label="100g">100<sup>g</sup></div>
+  <div class="t1">COFFEE LAB SHEET</div>
+  <div class="hs">
+   <span id="sv" class="sv" aria-live="polite">저장됨</span>
+   <button class="ic" data-act="newBag" aria-label="새 원두 추가"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 3v12M3 9h12"/></svg></button>
+  </div>
+ </div>
+ <button class="bagbtn" data-act="sheet" aria-haspopup="dialog" aria-label="원두 봉지 전환"><span id="hName"></span><span id="hSize" class="pill tn"></span><span id="hLock" class="lockbadge" hidden>LOCKED</span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4.5l3 3 3-3"/></svg></button>
+</header>
+
+<main>
+ <section class="panel" id="p-bean" role="tabpanel" aria-labelledby="t-bean"></section>
+ <section class="panel" id="p-flavor" role="tabpanel" aria-labelledby="t-flavor"></section>
+ <section class="panel" id="p-box" role="tabpanel" aria-labelledby="t-box">
+  <div class="sh"><b>☰</b><h2>MY BEAN BOX</h2><small>봉지를 탭하면 그 원두로 전환</small></div>
+  <div class="tools">
+   <div class="f search" style="padding:0"><label class="lb" for="q">검색</label><input id="q" type="search" placeholder="원두명 · 로스터리 · 산지" autocomplete="off"></div>
+   <div class="seg" role="tablist" aria-label="정렬" id="sortSeg">
+    <button role="tab" data-sort="recent" aria-selected="true">최근</button><button role="tab" data-sort="name" aria-selected="false">이름</button><button role="tab" data-sort="use" aria-selected="false">소진율</button>
+   </div>
+  </div>
+  <div class="bl" id="boxList"></div>
+  <button class="btn wide pri" data-act="newBag">+ 새 원두 봉지</button>
+ </section>
+ <section class="panel" id="p-backup" role="tabpanel" aria-labelledby="t-backup">
+  <div class="sh"><b>↧</b><h2>BACKUP · PDF</h2><small>이 기기 브라우저에만 저장됩니다 — 가끔 백업하세요</small></div>
+  <div class="bk">
+   <div class="card">
+    <h3>JSON 내보내기</h3>
+    <p>모든 봉지를 한 파일로 저장합니다. iPhone에서는 공유 시트가 열려요(파일에 저장 · AirDrop).</p>
+    <button class="btn pri" data-act="export">JSON 내보내기</button>
+    <div id="expOut" hidden>
+     <p class="cap" style="margin-top:10px">저장 창이 뜨지 않으면 아래 내용을 복사해 메모에 붙여 두세요.</p>
+     <label class="lb" for="expTa">백업 데이터</label>
+     <textarea id="expTa" rows="5" readonly></textarea>
+     <div class="row"><button class="btn sm" data-act="copyExp">복사</button></div>
+    </div>
+   </div>
+   <div class="card">
+    <h3>JSON 가져오기</h3>
+    <p>병합은 같은 봉지면 더 최근 것을 남기고 새 봉지를 더합니다. 덮어쓰기는 지금 데이터를 모두 바꿉니다.</p>
+    <div class="radio" role="radiogroup" aria-label="가져오기 방식">
+     <label><input type="radio" name="imode" value="merge" checked>병합</label>
+     <label><input type="radio" name="imode" value="over">덮어쓰기</label>
+    </div>
+    <div class="row">
+     <span class="btn file"><span>파일 선택</span><input type="file" id="impFile" accept="application/json,.json,text/plain" aria-label="백업 파일 선택"></span>
+    </div>
+    <label class="lb" for="impTa" style="margin-top:10px">또는 붙여넣기</label>
+    <textarea id="impTa" rows="3" placeholder="{ &quot;bags&quot;: [ … ] }"></textarea>
+    <div class="row"><button class="btn sm" data-act="importTa">붙여넣은 내용 가져오기</button></div>
+   </div>
+   <div class="card">
+    <h3>A4 인쇄 · PDF</h3>
+    <p>지금 원두를 원본 기록지처럼 A4 두 장으로 — 1장 01~04, 2장 05~07. 인쇄 창에서 ‘PDF로 저장’을 고르면 됩니다.</p>
+    <button class="btn" data-act="print">A4 인쇄 / PDF</button>
+    <p class="cap" id="prNote" hidden>인쇄 창이 뜨지 않으면 앱을 감싼 화면이 인쇄를 막고 있는 거예요. 이 HTML 파일을 Safari에서 직접 열고 다시 눌러 주세요.</p>
+   </div>
+   <div class="card">
+    <h3>홈 화면에 추가</h3>
+    <ol class="steps">
+     <li>Safari에서 이 페이지를 엽니다</li>
+     <li>하단 <b>공유</b> 버튼을 누릅니다</li>
+     <li><b>홈 화면에 추가</b> → 이름 “Coffee Lab” → 추가</li>
+     <li>아이콘으로 열면 주소창 없이 앱처럼 열리고, 기록은 이 기기에 남습니다</li>
+    </ol>
+    <p class="cap">파일 하나에 모든 코드가 들어 있어 외부 연결 없이 동작합니다. 다만 Safari 데이터 지우기를 하면 기록도 지워지니 백업을 꼭 해 두세요.</p>
+   </div>
+   <div class="card">
+    <h3>전체 초기화</h3>
+    <p>모든 봉지와 기록을 지웁니다. 두 번 확인합니다.</p>
+    <button class="btn danger" data-act="reset">전체 초기화</button>
+    <p class="cap" id="stInfo"></p>
+   </div>
+  </div>
+ </section>
+</main>
+
+<nav class="tabs" aria-label="메인 탭"><div role="tablist">
+ <button class="tab" role="tab" id="t-bean" data-tab="bean" aria-controls="p-bean" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><ellipse cx="12" cy="12" rx="6.5" ry="9" transform="rotate(30 12 12)"/><path d="M8.5 5.5c3 3 1 6 3.5 7s1 5 3.5 6"/></svg>원두 기록</button>
+ <button class="tab" role="tab" id="t-flavor" data-tab="flavor" aria-controls="p-flavor" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/><path d="M12 7.5l3.5 3-1.5 5H10l-1.5-5z"/></svg>향미·커브</button>
+ <button class="tab" role="tab" id="t-box" data-tab="box" aria-controls="p-box" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3.5" y="4" width="17" height="5" rx="1"/><path d="M5 9v10.5h14V9M10 13h4"/></svg>내 원두함</button>
+ <button class="tab" role="tab" id="t-backup" data-tab="backup" aria-controls="p-backup" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3.5h8l4 4V20.5H6z"/><path d="M14 3.5v4h4M12 10.5v6M9.5 14l2.5 2.5 2.5-2.5"/></svg>백업·PDF</button>
+</div></nav>
+
+<div id="layer"></div>
+<div id="printSheet" aria-hidden="true"></div>
+
+<script>
+{
+const KEY='coffeeLabSheet.v1';
+const CATS=[
+ {n:'플로럴',d:['자스민','장미','라벤더','베르가못','오렌지블라썸']},
+ {n:'시트러스',d:['레몬','라임','자몽','오렌지','유자']},
+ {n:'핵과·사과',d:['청사과','복숭아','살구','자두','서양배']},
+ {n:'열대과일',d:['망고','파인애플','패션프루트','리치','바나나']},
+ {n:'베리·건과',d:['딸기','블루베리','라즈베리','체리','건포도']},
+ {n:'티·허브',d:['홍차','얼그레이','민트','시나몬','캐모마일']},
+ {n:'단맛·초콜릿',d:['꿀','캐러멜','흑설탕','다크초콜릿','헤이즐넛']},
+ {n:'발효·와이니',d:['와인','럼','부즈','브랜디','사이다']}
+];
+const ROAST=['#F1EEE9','#DDDAD5','#C6C3BD','#AEABA5','#97938D','#827E77','#6D6962','#58544D'];
+const STEPS=[['BASELINE','첫 세팅'],['Δ TUNE','하나씩 조정'],['FINAL LOCK','확정']];
+const PH=[['top','TOP','첫 모금 · 고온'],['middle','MIDDLE','식으며 · 중온'],['finish','FINISH','여운 · 저온']];
+const TEMPS=[['hot','HOT','첫 잔 · 고온','#A24E2A'],['warm','WARM','식으면 · 중온','#8A6B57'],['cool','COOL','마지막 · 저온','#22384A']];
+const RF=[['dripper','드리퍼·필터','',{cls:'w2'}],['grind','분쇄도','',{}],['temp','물 온도','℃',{dec:1}],['bean','원두','g',{dec:1}],['water','물','g',{dec:1}],['ice','얼음','g',{dec:1}],['time','총시간','',{ph:'2:30'}],['date','확정일','',{type:'date'}],['sign','서명','',{}]];
+const I={
+ ice:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9.5 3.5L12 6l2.5-2.5M9.5 20.5L12 18l2.5 2.5M3 10.3l3.4-.9-.9-3.4M21 13.7l-3.4.9.9 3.4M3 13.7l3.4.9-.9 3.4M21 10.3l-3.4-.9.9-3.4"/></svg>',
+ hot:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2.5C9 7 6 10.2 6 14a6 6 0 0 0 12 0c0-3.8-3-7-6-11.5z"/></svg>',
+ lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>',
+ unlock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8 10.5V7.5a4 4 0 0 1 7.7-1.5"/></svg>',
+ x:'<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4.5 4.5l9 9M13.5 4.5l-9 9"/></svg>',
+ trash:'<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3.5 5h11M7 5V3.5h4V5M5 5l.8 10h6.4L13 5"/></svg>',
+ down:'<svg viewBox="0 0 14 22" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M7 1v19M2.5 15.5L7 20l4.5-4.5"/></svg>'
+};
+
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:0};
+const fmt=n=>String(Math.round(n*10)/10);
+const getPath=(o,p)=>p.split('.').reduce((a,k)=>a==null?a:a[k],o);
+const setPath=(o,p,v)=>{const ks=p.split('.');let a=o;for(let i=0;i<ks.length-1;i++){if(a[ks[i]]==null)a[ks[i]]={};a=a[ks[i]]}a[ks[ks.length-1]]=v};
+
+const st0=()=>({date:today(),dripper:'',grind:'',temp:'',bean:'',water:'',ice:'',time:'',acid:0,sweet:0,body:0,clean:0,memo:''});
+const newBag=()=>({id:uid(),created:Date.now(),updated:Date.now(),size:100,dose:'15',
+ info:{name:'',roaster:'',origin:'',farm:'',variety:'',process:'',masl:'',roastDate:'',openDate:today(),roast:0,shop:'',notes:'',first:''},
+ track:'ice',tune:{ice:[st0(),st0(),st0()],hot:[st0(),st0(),st0()]},log:[],flavor:{},
+ phases:{top:{tags:[]},middle:{tags:[]},finish:{tags:[]}},
+ temp:{hot:{note:'',bal:''},warm:{note:'',bal:''},cool:{note:'',bal:''}},
+ finish:{best:'',worst:'',next:'',word:'',ivh:'',rebuy:''},
+ recipe:{dripper:'',grind:'',temp:'',bean:'',water:'',ice:'',time:'',date:'',sign:''},locked:false,lockedAt:''});
+function fill(def,o){
+ if(Array.isArray(def)){if(!Array.isArray(o))return def;if(def.length&&def[0]&&typeof def[0]==='object')return def.map((d,i)=>fill(d,o[i]));return o}
+ if(def&&typeof def==='object'){const src=(o&&typeof o==='object'&&!Array.isArray(o))?o:{};const r={};for(const k in def)r[k]=fill(def[k],src[k]);for(const k in src)if(!(k in r))r[k]=src[k];return r}
+ return (o===undefined||o===null)?def:o;
+}
+
+let S;
+function fresh(){const b=newBag();S={v:1,cur:b.id,tab:'bean',bags:[b]}}
+function load(){
+ try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&Array.isArray(o.bags)&&o.bags.length){S={v:1,cur:o.cur,tab:o.tab||'bean',bags:o.bags.map(b=>fill(newBag(),b))};if(!S.bags.some(b=>b.id===S.cur))S.cur=S.bags[0].id;return}}}catch(e){}
+ fresh();
+}
+const bag=()=>S.bags.find(b=>b.id===S.cur)||S.bags[0];
+let saveT=0;
+function save(){clearTimeout(saveT);const sv=$('#sv');sv.textContent='저장 중';sv.classList.add('busy');saveT=setTimeout(saveNow,300)}
+let warnOnce=false;
+function saveNow(){clearTimeout(saveT);const sv=$('#sv');try{localStorage.setItem(KEY,JSON.stringify(S));const d=new Date();sv.textContent='저장됨 '+pad(d.getHours())+':'+pad(d.getMinutes());sv.classList.remove('busy')}catch(e){sv.textContent='저장 불가';sv.classList.add('busy');if(!warnOnce){warnOnce=true;try{toast('이 화면은 자동 저장이 막혀 있어요 — 백업 JSON으로 보관하세요')}catch(_){}}}}
+const touch=()=>{bag().updated=Date.now()};
+function dplus(d){const o=bag().info.openDate;if(!o||!d)return '';const t=(new Date(d+'T00:00')-new Date(o+'T00:00'))/864e5;return isFinite(t)?'D+'+Math.round(t):''}
+const usedG=b=>b.log.reduce((a,l)=>a+num(l.dose),0);
+const pctOf=b=>Math.min(100,usedG(b)/b.size*100);
+
+/* ---------- builders ---------- */
+const sh=(n,t,s)=>`<div class="sh"><b>${n}</b><h2>${t}</h2><small>${s}</small></div>`;
+function fld(label,en,k,o={}){
+ const v=getPath(bag(),k)??'';const id='f_'+k.replace(/[^\w]/g,'_');
+ const ph=o.ph?` placeholder="${esc(o.ph)}"`:'';const ro=o.ro?' readonly':'';
+ const ctl=o.ta?`<textarea id="${id}" data-k="${k}" rows="${o.rows||2}"${ph}${ro}>${esc(v)}</textarea>`
+  :`<input id="${id}" data-k="${k}" type="${o.type||'text'}"${o.dec?' inputmode="decimal"':''}${ph}${ro} value="${esc(v)}" autocomplete="off">`;
+ return `<div class="f ${o.cls||''}"><label class="lb" for="${id}">${label}${en?` <em>${en}</em>`:''}</label>${o.unit?`<div class="iw">${ctl}<span class="unit">${o.unit}</span></div>`:ctl}</div>`;
+}
+function dots(k,label,o={}){
+ const v=num(getPath(bag(),k));
+ return `<div class="dr"><span class="dl" id="dl_${k.replace(/[^\w]/g,'_')}">${esc(label)}</span><span class="dots${o.star?' stars':''}" role="group" aria-labelledby="dl_${k.replace(/[^\w]/g,'_')}">${[1,2,3,4,5].map(i=>`<button type="button" class="dot${i<=v?' on':''}" data-dot="${k}" data-v="${i}" aria-label="${esc(label)} ${i}${o.star?'점':'단계'}" aria-pressed="${i===v}"></button>`).join('')}</span></div>`;
+}
+const recipeSum=(s,ice)=>[s.bean&&s.bean+'g',s.water&&s.water+'g',ice&&s.ice&&'얼음 '+s.ice+'g',s.temp&&s.temp+'℃',s.time].filter(Boolean).join(' / ');
+
+/* ---------- header ---------- */
+function renderHeader(){const b=bag();$('#hName').textContent=b.info.name||'이름 없는 원두';$('#hSize').textContent=b.size+'g';$('#hLock').hidden=!b.locked}
+
+/* ---------- page 1 ---------- */
+function renderBean(){const b=bag();
+ $('#p-bean').innerHTML=`
+ ${sh('01','BEAN IDENTITY','원두의 얼굴 — 라벨처럼 한눈에')}
+ <div class="card">
+  <div class="g">
+   ${fld('원두명','BEAN','info.name',{cls:'w2',ph:'예) 에티오피아 구지 함벨라'})}
+   ${fld('로스터리','ROASTER','info.roaster')}
+   ${fld('국가·산지','ORIGIN','info.origin')}
+   ${fld('농장·프로듀서','FARM','info.farm')}
+   ${fld('품종','VARIETY','info.variety')}
+   ${fld('가공','PROCESS','info.process')}
+   ${fld('고도','MASL','info.masl',{dec:1,unit:'m'})}
+   ${fld('로스팅일','ROAST DATE','info.roastDate',{type:'date'})}
+   ${fld('개봉일','OPEN · D+0','info.openDate',{type:'date'})}
+  </div>
+  <div class="f"><span class="lb" id="rl">배전도 <em>ROAST LEVEL</em><i>라이트 → 다크</i></span>
+   <div class="roast" role="radiogroup" aria-labelledby="rl">${ROAST.map((c,i)=>`<button type="button" role="radio" aria-checked="${b.info.roast===i+1}" aria-label="배전도 ${i+1}" data-roast="${i+1}" class="${b.info.roast===i+1?'on':''}" style="background:${c}"><span>${i+1}</span></button>`).join('')}</div></div>
+  <div class="g">${fld('구매처·가격','SHOP · PRICE','info.shop',{cls:'w2'})}</div>
+  <div class="g g2">${fld('로스터 공식 컵노트',"ROASTER'S CUP NOTES",'info.notes',{ta:1})}${fld('첫인상·보관 메모','FIRST IMPRESSION','info.first',{ta:1})}</div>
+ </div>
+ ${sh('02','100 g / 200 g JOURNEY','한 잔 기록할 때마다 게이지가 줄어듭니다')}
+ <div class="card" id="journey"></div>
+ ${sh('03','ICE / HOT TUNING','1차 → 2차 → 3차로 레시피를 잡고, 그 뒤는 04 로그에')}
+ <div id="tuning"></div>
+ ${sh('04','DAILY POUR LOG','잔마다 한 장 — 봉지를 비울 때까지')}
+ <div id="log"></div>`;
+ renderJourney();renderTuning();renderLog();
+}
+function renderJourney(){const b=bag();
+ $('#journey').innerHTML=`<div class="jtop">
+  <div class="seg" role="tablist" aria-label="봉지 용량">${[100,200].map(s=>`<button type="button" role="tab" aria-selected="${b.size===s}" data-size="${s}">${s} g</button>`).join('')}</div>
+  <div class="f dose"><label class="lb" for="f_dose">1잔 도징</label><div class="iw"><input id="f_dose" data-k="dose" inputmode="decimal" value="${esc(b.dose)}" autocomplete="off"><span class="unit">g</span></div></div>
+ </div>
+ <div id="gauge"></div>
+ <button type="button" class="btn pri wide" data-act="cup">이 잔 기록</button>`;
+ updateGauge();
+}
+function updateGauge(){const b=bag(),size=b.size,used=usedG(b),remain=Math.max(0,size-used),pct=pctOf(b),dose=num(b.dose);
+ const cups=dose>0?Math.floor(remain/dose+1e-9):0;const ticks=[];for(let g=0;g<=size;g+=20)ticks.push(g);
+ let acc=0;const marks=b.log.map(l=>{acc+=num(l.dose);return Math.min(100,acc/size*100)}).filter(m=>m<100);
+ const g=$('#gauge');if(!g)return;
+ g.innerHTML=`<div class="gnum"><div><b class="tn">${fmt(remain)}</b><span>g 남음</span></div><div><b class="tn">${Math.round(pct)}</b><span>% 사용</span></div><div><b class="tn">${cups}</b><span>잔쯤 남음</span></div></div>
+ <div class="gl"><span>남은 g</span><span>${size} g 기준</span></div>
+ <div class="gbar${pct>=80?' hot':''}" role="meter" aria-label="원두 사용량" aria-valuemin="0" aria-valuemax="${size}" aria-valuenow="${fmt(used)}" aria-valuetext="${fmt(used)}g 사용, ${fmt(remain)}g 남음"><i style="width:${pct}%"></i>${marks.map(m=>`<em style="left:${m}%"></em>`).join('')}${ticks.map(t=>`<u style="left:${t/size*100}%"></u>`).join('')}</div>
+ <div class="gt tn" aria-hidden="true">${ticks.map(t=>`<span style="left:${t/size*100}%">${size-t}</span>`).join('')}</div>
+ <p class="gw">${pct>=100?'봉지를 다 비웠어요. 07 피니시 노트로 마무리하세요.':pct>=95?'거의 다 썼어요 — 마지막 한 잔 정도예요. 다음 봉지를 준비하세요.':''}</p>
+ <p class="cap">1잔 ${fmt(dose)}g 기준 · ${b.size===100?'100 g ≈ 5~8잔':'200 g ≈ 10~16잔'} · 기록 ${b.log.length}잔 · 사용 ${fmt(used)}g</p>`;
+}
+function renderTuning(){const b=bag(),t=b.track;
+ $('#tuning').innerHTML=`<div class="trk" role="tablist" aria-label="튜닝 트랙">${['ice','hot'].map(k=>`<button type="button" role="tab" class="${k}" aria-selected="${t===k}" data-track="${k}">${I[k]}<b>${k.toUpperCase()}</b><small>3 SHOTS · 튜닝</small></button>`).join('')}</div>
+ <div class="tl ${t}">${b.tune[t].map((s,i)=>{const p=`tune.${t}.${i}`;return `${i?`<div class="arr" aria-hidden="true">${I.down}</div>`:''}
+  <div class="tc${i===2?' fin':''}">
+   <div class="tch"><span class="pno">0${i+1}</span><b>${STEPS[i][0]}</b><small>${STEPS[i][1]}</small><span class="dp" data-dp="${p}.date">${dplus(s.date)}</span></div>
+   <div class="g">
+    ${fld('날짜','',p+'.date',{type:'date'})}${fld('드리퍼·필터','',p+'.dripper',{ph:'V60 · 하리오'})}
+    ${fld('분쇄도','',p+'.grind',{ph:'클릭 수'})}${fld('물 온도','',p+'.temp',{dec:1,unit:'℃'})}
+    ${fld('원두','',p+'.bean',{dec:1,unit:'g'})}${fld('물','',p+'.water',{dec:1,unit:'g'})}
+    ${t==='ice'?fld('얼음','',p+'.ice',{dec:1,unit:'g'}):''}${fld('총시간','',p+'.time',{ph:'2:30'})}
+   </div>
+   <div class="dg">${dots(p+'.acid','산미')}${dots(p+'.sweet','단맛')}${dots(p+'.body','바디')}${dots(p+'.clean','클린')}</div>
+   ${fld('메모 →','',p+'.memo',{ph:'바꾼 한 가지와 결과'})}
+   <div class="row"><button type="button" class="btn sm" data-act="cupFrom" data-i="${i}">이 레시피로 한 잔 기록</button></div>
+  </div>`}).join('')}
+  <button type="button" class="lockb" data-act="lockFinal">${I.lock} 3차를 인생 레시피로 잠금</button>
+ </div>`;
+}
+function renderLog(){const b=bag();
+ $('#log').innerHTML=(b.log.length?`<div class="lg">${b.log.map((l,i)=>{const p='log.'+i;return `<div class="lc">
+  <div class="lch"><span class="no">${pad(i+1)}</span><input type="date" id="f_log_${i}_date" data-k="${p}.date" value="${esc(l.date)}" aria-label="${i+1}잔 날짜"><span class="dp" data-dp="${p}.date">${dplus(l.date)}</span>
+   <span class="ox" role="group" aria-label="${i+1}잔 ICE 또는 HOT"><button type="button" class="i" data-ltype="ice" data-i="${i}" aria-pressed="${l.type==='ice'}" aria-label="ICE">○</button><button type="button" class="h" data-ltype="hot" data-i="${i}" aria-pressed="${l.type==='hot'}" aria-label="HOT">△</button></span>
+   <button type="button" class="ic" data-act="delCup" data-i="${i}" aria-label="${i+1}잔 삭제">${I.x}</button></div>
+  <div class="g lg2">${fld('도징','',p+'.dose',{dec:1,unit:'g'})}${fld('레시피','',p+'.recipe',{ph:'15g / 250g / 92℃ / 2:30'})}</div>
+  ${dots(p+'.stars','별점',{star:1})}
+  ${fld('한 줄 메모 · 바뀐 점','',p+'.memo')}
+ </div>`}).join('')}</div>`:`<p class="empty">아직 기록한 잔이 없어요. 02의 ‘이 잔 기록’이나 아래 버튼으로 첫 잔을 남기세요.</p>`)
+ +`<button type="button" class="btn wide" data-act="addRow">+ 잔 추가</button>`;
+}
+function addCup(o){const b=bag();b.log.push({id:uid(),date:today(),type:b.track,dose:b.dose,recipe:'',stars:0,memo:'',...o});touch();renderLog();updateGauge();save();
+ const n=b.log.length;toast(`${n}잔째 기록 · ${dplus(today())||'오늘'} · ${fmt(Math.max(0,b.size-usedG(b)))}g 남음`);}
+function bestStage(b){const a=b.tune[b.track];for(let i=2;i>=0;i--)if(a[i].bean||a[i].water)return a[i];return null}
+
+/* ---------- page 2 ---------- */
+function renderFlavor(){const b=bag();
+ $('#p-flavor').innerHTML=`
+ ${sh('05','FLAVOR FINGERPRINT','1 아쉬움 ~ 5 강함 — 칠하기만 해도 지문이 됩니다')}
+ <div class="fp"><div class="radarw"><svg id="radar" viewBox="-24 0 448 330" role="img" aria-label="8개 향미 카테고리 평균 레이더"></svg></div>
+  <div class="top3"><h3 class="mini">MY TOP 3</h3><ol id="top3"></ol><p class="cap">카테고리 평균은 칠한 항목만으로 계산합니다.</p></div></div>
+ <div class="cats">${CATS.map((c,ci)=>`<div class="cat"><div class="cth"><i></i><b>${c.n}</b><small>${pad(ci+1)}</small><span class="ca tn" id="ca${ci}"></span></div>${c.d.map((d,di)=>dots(`flavor.${ci}-${di}`,d)).join('')}</div>`).join('')}</div>
+ <h3 class="mini">TOP · MIDDLE · FINISH</h3>
+ <div id="phases"></div>
+ ${sh('06','TEMP CURVE','고온에서 저온으로 흐르는 세 장면')}
+ <div class="card curve"><svg viewBox="0 0 600 140" aria-label="온도 커브: 고온, 중온, 저온">
+  <path d="M10 34 C60 34 80 30 100 34 C190 52 230 88 300 92 C380 96 440 104 500 112 C540 117 570 118 590 118" fill="none" stroke="#22384A" stroke-width="2"/>
+  ${[[100,34,'HOT','#A24E2A'],[300,92,'WARM','#8A6B57'],[500,112,'COOL','#22384A']].map(([x,y,t,c])=>`<circle cx="${x}" cy="${y}" r="11" fill="#fff" stroke="${c}" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="4.5" fill="${c}"/><text x="${x}" y="${y-19}" text-anchor="middle" font-size="12" letter-spacing="3" fill="${c}" font-family="system-ui,Helvetica Neue,sans-serif">${t}</text>`).join('')}
+  <text x="10" y="134" font-size="11" fill="#6E7075" font-family="system-ui,sans-serif">고온</text><text x="590" y="134" text-anchor="end" font-size="11" fill="#6E7075" font-family="system-ui,sans-serif">저온</text>
+ </svg></div>
+ <div class="tcs">${TEMPS.map(([k,t,s,c])=>`<div class="tcard" style="--k:${c}"><div class="tch"><b>${t}</b><small>${s}</small></div>${fld('노트','','temp.'+k+'.note',{ph:'느껴지는 향·맛'})}${fld('밸런스 메모','','temp.'+k+'.bal',{ph:'산미·단맛·바디 균형'})}</div>`).join('')}</div>
+ ${sh('07','FINISH NOTE & BEST LOCK','봉지의 끝에서 남기는 한 장')}
+ <div class="card">
+  <div class="g g2">${fld('가장 좋았던 잔','BEST CUP','finish.best',{ph:'몇 잔째, 무엇이 좋았나'})}${fld('아쉬웠던 잔','WORST CUP','finish.worst')}${fld('다음 봉지에서','NEXT BAG','finish.next')}${fld('이 원두를 한 단어로','ONE WORD','finish.word')}</div>
+  <div class="pick"><span id="pk1">ICE vs HOT</span><div class="seg" role="group" aria-labelledby="pk1">${[['ice','○ ICE'],['hot','△ HOT'],['same','비슷']].map(([v,l])=>`<button type="button" data-pick="finish.ivh" data-v="${v}" aria-pressed="${b.finish.ivh===v}">${l}</button>`).join('')}</div></div>
+  <div class="pick" style="padding-bottom:6px"><span id="pk2">재구매</span><div class="seg" role="group" aria-labelledby="pk2">${[['yes','예'],['maybe','글쎄'],['no','아니오']].map(([v,l])=>`<button type="button" data-pick="finish.rebuy" data-v="${v}" aria-pressed="${b.finish.rebuy===v}">${l}</button>`).join('')}</div></div>
+ </div>
+ <div id="best"></div>`;
+ updateFlavor();renderBest();
+}
+function catAvg(b,ci){const v=CATS[ci].d.map((_,di)=>num(b.flavor[ci+'-'+di])).filter(x=>x>0);return v.length?v.reduce((a,x)=>a+x,0)/v.length:0}
+function drawRadar(){const b=bag(),cx=200,cy=165,r0=40,R=112,n=8,svg=$('#radar');if(!svg)return;
+ const pt=(i,r)=>{const a=-Math.PI/2+i*2*Math.PI/n;return [cx+r*Math.cos(a),cy+r*Math.sin(a)]};
+ const P=(i,r)=>pt(i,r).map(v=>v.toFixed(1)).join(',');
+ let s='';
+ for(let k=1;k<=5;k++)s+=`<polygon points="${[...Array(n)].map((_,i)=>P(i,r0+(R-r0)*k/5)).join(' ')}" fill="none" stroke="#D9D6CF" stroke-width="${k===5?1:.7}"${k<5?' stroke-dasharray="2 3"':''}/>`;
+ for(let i=0;i<n;i++){const [x1,y1]=pt(i,r0),[x2,y2]=pt(i,R);s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#D9D6CF" stroke-width=".7"/>`}
+ const av=CATS.map((_,i)=>catAvg(b,i));
+ if(av.some(v=>v>0)){s+=`<polygon points="${av.map((v,i)=>P(i,r0+(R-r0)*v/5)).join(' ')}" fill="rgba(34,56,74,.14)" stroke="#22384A" stroke-width="1.6" stroke-linejoin="round"/>`;
+  av.forEach((v,i)=>{if(v>0){const [x,y]=pt(i,r0+(R-r0)*v/5);s+=`<circle cx="${x}" cy="${y}" r="3.2" fill="#22384A"/>`}})}
+ CATS.forEach((c,i)=>{const [x,y]=pt(i,R+16);const dx=x-cx;const anc=Math.abs(dx)<4?'middle':dx>0?'start':'end';const dy=y<cy-60?-2:y>cy+60?10:4;
+  s+=`<text x="${x.toFixed(1)}" y="${(y+dy).toFixed(1)}" text-anchor="${anc}" font-size="12.5" fill="#23282B" font-family="system-ui,-apple-system,sans-serif">${c.n}${av[i]?` <tspan fill="#22384A" font-size="11">${av[i].toFixed(1)}</tspan>`:''}</text>`});
+ s+=`<circle cx="${cx}" cy="${cy}" r="${r0-3}" fill="#23282B"/><circle cx="${cx}" cy="${cy}" r="${r0-8}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width=".6"/>
+ <text x="${cx}" y="${cy-2}" text-anchor="middle" font-size="8.5" letter-spacing="2.4" fill="#fff" font-family="system-ui,sans-serif">FLAVOR</text>
+ <text x="${cx}" y="${cy+10}" text-anchor="middle" font-size="5.6" letter-spacing="1.6" fill="rgba(255,255,255,.7)" font-family="system-ui,sans-serif">FINGERPRINT</text>`;
+ svg.innerHTML=s;
+}
+function rated(b){const a=[];CATS.forEach((c,ci)=>c.d.forEach((d,di)=>{const v=num(b.flavor[ci+'-'+di]);if(v)a.push({d,c:c.n,v})}));return a}
+function updateFlavor(){const b=bag();drawRadar();
+ CATS.forEach((_,i)=>{const e=$('#ca'+i);if(e){const v=catAvg(b,i);e.textContent=v?'평균 '+v.toFixed(1):''}});
+ const arr=rated(b).sort((x,y)=>y.v-x.v);const t=$('#top3');
+ if(t)t.innerHTML=[0,1,2].map(i=>arr[i]?`<li><b>${esc(arr[i].d)}</b><small>${esc(arr[i].c)} · ${arr[i].v}</small></li>`:`<li class="nil">—</li>`).join('');
+ renderPhases();
+}
+function renderPhases(){const b=bag(),pool=rated(b).map(x=>x.d),el=$('#phases');if(!el)return;
+ el.innerHTML=PH.map(([k,t,s])=>{const tags=b.phases[k].tags;const opts=[...new Set([...pool,...tags])];
+  return `<div class="ph"><div class="phh"><b>${t}</b><small>${s}</small></div>
+  <div class="chips">${opts.length?opts.map(d=>`<button type="button" class="chip${tags.includes(d)?' on':''}${pool.includes(d)?'':' cu'}" aria-pressed="${tags.includes(d)}" data-chip="${k}" data-t="${esc(d)}">${esc(d)}</button>`).join(''):'<span class="cap">05에서 칠한 향이 여기 칩으로 떠요. 직접 입력도 됩니다.</span>'}</div>
+  <form class="addt" data-ph="${k}"><input id="add_${k}" aria-label="${t} 노트 직접 입력" placeholder="직접 입력" enterkeyhint="done" autocomplete="off"><button class="btn sm">추가</button></form></div>`}).join('');
+}
+function renderBest(){const b=bag(),L=b.locked,r=b.recipe,el=$('#best');if(!el)return;
+ el.innerHTML=`<div class="best${L?' locked':''}"><div class="bh"><button type="button" class="lockt" data-act="toggleLock" aria-pressed="${L}" aria-label="${L?'레시피 잠금 해제':'레시피 잠금'}">${L?I.lock:I.unlock}</button>
+  <div><b>BEST RECIPE LOCK</b><small>${L?`이 원두의 인생 레시피 · ${esc(b.lockedAt)} 잠금`:'이 원두의 인생 레시피 — 채우고 자물쇠를 누르세요'}</small></div></div>
+  ${L?`<dl class="rc">${RF.map(([k,lab,u])=>`<div><dt>${lab}</dt><dd>${r[k]?esc(r[k])+(u||''):'—'}</dd></div>`).join('')}</dl>`
+  :`<div class="g">${RF.map(([k,lab,u,o])=>fld(lab,'','recipe.'+k,{...o,unit:u})).join('')}</div><div class="row"><button type="button" class="btn sm" data-act="pullFinal">03 FINAL LOCK 불러오기 (${b.track.toUpperCase()})</button></div>`}
+ </div>`;
+}
+function pullFinal(b){const t=b.track,s=bestStage(b)||b.tune[t][2];Object.assign(b.recipe,{dripper:s.dripper,grind:s.grind,temp:s.temp,bean:s.bean,water:s.water,ice:t==='ice'?s.ice:(b.tune.ice[2].ice||''),time:s.time});if(!b.recipe.date)b.recipe.date=today()}
+
+/* ---------- box ---------- */
+let q='',sortBy='recent';
+function renderBox(){const ql=q.trim().toLowerCase();
+ const list=S.bags.filter(b=>!ql||[b.info.name,b.info.roaster,b.info.origin,b.info.variety].join(' ').toLowerCase().includes(ql))
+  .sort((a,b)=>sortBy==='name'?(a.info.name||'~').localeCompare(b.info.name||'~','ko'):sortBy==='use'?pctOf(b)-pctOf(a):b.updated-a.updated);
+ $('#boxList').innerHTML=list.length?list.map(b=>{const p=pctOf(b),last=b.log.length?b.log[b.log.length-1].date:'';return `<div class="bcw">
+  <button type="button" class="bc${b.id===S.cur?' cur':''}" data-open="${esc(b.id)}"><b>${esc(b.info.name||'이름 없는 원두')}</b><span class="m">${esc([b.info.roaster,b.info.origin].filter(Boolean).join(' · ')||'로스터리 미입력')} · ${b.size}g</span>
+  <span class="ub${p>=80?' hot':''}" aria-label="소진율 ${Math.round(p)}%"><i style="width:${p}%"></i></span>
+  <span class="mm"><span class="tn">${Math.round(p)}% 사용</span><span>개봉 ${esc(b.info.openDate||'—')}</span><span>마지막 잔 ${esc(last||'없음')}</span>${b.locked?'<span class="lk">LOCKED</span>':''}</span></button>
+  <button type="button" class="ic" data-del="${esc(b.id)}" aria-label="${esc(b.info.name||'이름 없는 원두')} 삭제">${I.trash}</button></div>`}).join(''):`<p class="empty">찾는 원두가 없어요.</p>`;
+}
+
+/* ---------- overlays ---------- */
+function toast(m){const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
+function ask(title,msg,ok='확인',danger=false){return new Promise(res=>{const ov=document.createElement('div');ov.className='ov';ov.style.alignItems='center';
+ ov.innerHTML=`<div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="mt"><h3 id="mt"></h3><p></p><div class="row"><button type="button" class="btn" data-r="0">취소</button><button type="button" class="btn ok${danger?' danger':''}" data-r="1"></button></div></div>`;
+ $('h3',ov).textContent=title;$('p',ov).textContent=msg;$('.ok',ov).textContent=ok;
+ ov.addEventListener('click',e=>{const r=e.target.closest('[data-r]');if(r||e.target===ov){e.stopPropagation();ov.remove();res(!!(r&&r.dataset.r==='1'))}});
+ $('#layer').appendChild(ov);$('.ok',ov).focus();})}
+function openSheet(){closeSheet();const ov=document.createElement('div');ov.className='ov';ov.id='sheetOv';
+ ov.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sht"><div class="bar"></div><h3 id="sht">원두 봉지</h3>
+ ${S.bags.map(b=>`<div class="srow${b.id===S.cur?' cur':''}"><button type="button" data-open="${esc(b.id)}"><b>${esc(b.info.name||'이름 없는 원두')}</b><small>${esc(b.info.roaster||'—')} · ${b.size}g · ${Math.round(pctOf(b))}% 사용</small></button><button type="button" class="ic" data-del="${esc(b.id)}" aria-label="${esc(b.info.name||'이름 없는 원두')} 삭제">${I.trash}</button></div>`).join('')}
+ <button type="button" class="btn pri wide" data-act="newBag">+ 새 원두</button><button type="button" class="btn wide" data-act="closeSheet">닫기</button></div>`;
+ ov.addEventListener('click',e=>{if(e.target===ov)closeSheet()});$('#layer').appendChild(ov);}
+function closeSheet(){const s=$('#sheetOv');if(s)s.remove()}
+
+/* ---------- navigation ---------- */
+function go(tab,scroll=true){S.tab=tab;$$('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.tab===tab));$$('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+tab));
+ if(tab==='box')renderBox();if(tab==='backup')storageInfo();if(scroll)window.scrollTo(0,0);save()}
+function renderAll(){renderHeader();renderBean();renderFlavor();renderBox()}
+function switchBag(id){if(!S.bags.some(b=>b.id===id))return;S.cur=id;closeSheet();renderAll();go('bean');toast((bag().info.name||'이름 없는 원두')+'(으)로 전환')}
+function makeBag(){const nb=newBag();S.bags.unshift(nb);S.cur=nb.id;closeSheet();renderAll();go('bean');saveNow();toast('새 원두 봉지를 만들었어요');setTimeout(()=>{const n=$('#f_info_name');if(n)n.focus()},150)}
+async function delBag(id){const b=S.bags.find(x=>x.id===id);if(!b)return;
+ if(!await ask('이 봉지를 삭제할까요?',`“${b.info.name||'이름 없는 원두'}”의 모든 기록이 지워집니다.`,'삭제',true))return;
+ S.bags=S.bags.filter(x=>x.id!==id);if(!S.bags.length){const nb=newBag();S.bags=[nb]}if(!S.bags.some(x=>x.id===S.cur))S.cur=S.bags[0].id;
+ renderAll();if($('#sheetOv'))openSheet();saveNow();toast('삭제했어요')}
+function updateDp(){$$('[data-dp]').forEach(s=>{s.textContent=dplus(getPath(bag(),s.dataset.dp))})}
+function storageInfo(){let kb=0;try{kb=((localStorage.getItem(KEY)||'').length*2/1024)}catch(e){}$('#stInfo').textContent=`봉지 ${S.bags.length}개 · 약 ${kb.toFixed(1)} KB 사용 중`}
+
+/* ---------- print sheet: 원본 A4 양면을 그대로 인쇄 ---------- */
+function buildPrint(){
+ const b=bag(),inf=b.info,size=b.size,cell=size/10,used=usedG(b),pct=Math.round(pctOf(b)),rem=Math.max(0,size-used);
+ const dp=d=>{if(!inf.openDate||!d)return 'D+0';const t=(new Date(d+'T00:00')-new Date(inf.openDate+'T00:00'))/864e5;return isFinite(t)?'D+'+Math.round(t):''};
+ const sh=(no,t,s)=>`<div class="ps-sh"><b>${no}</b><h3>${t}</h3><span>${s}</span></div>`;
+ const f=(lab,val,cls='')=>`<div class="ps-f ${cls}"><label>${lab}</label><div>${(val===0||val==null||String(val).trim()==='')?'<span class="pp"></span>':esc(val)}</div></div>`;
+ const dot=(v)=>`<span class="cir">${[1,2,3,4,5].map(i=>`<i class="${i<=v?'on':''}"></i>`).join('')}</span>`;
+ const hd=p=>`<div class="ps-hd"><div class="ps-wm">100<sup>g</sup></div><div class="ps-tt"><b>COFFEE LAB SHEET</b><span>한 봉지 100g / 200g — 비울 때까지 이어 쓰는 랩 로그 · A4 양면 인쇄</span></div>
+  <div class="ps-rt"><div><span class="bx">${size===100?'■':'□'}</span> 100 g &nbsp;<span class="bx">${size===200?'■':'□'}</span> 200 g${b.locked?'<span class="ps-lock">LOCKED</span>':''}</div><div>P. ${p} / 02</div></div></div>`;
+
+ /* 02 journey cells */
+ const cu={};let acc=0;b.log.forEach(l=>{const i=Math.min(9,Math.floor(acc/cell));if(cu[i]===undefined)cu[i]=dp(l.date);acc+=num(l.dose)});
+ let jg='';for(let i=0;i<10;i++){const st=i*cell,get=Math.min(used-st,cell);const cls=get>=cell-1e-9?'on':get>0?'cur':'';
+  jg+=`<div class="${cls}"><span class="w">${fmt(size-st)}</span>${cu[i]?`<span class="c">${cu[i]}</span>`:''}</div>`}
+ const journey=`<div class="ps-jgw"><div class="ps-sc" style="grid-template-columns:repeat(10,1fr) 7mm">${jg}<div class="z"><span class="w">0</span></div></div>
+  <div class="ps-jg"><span>남은 <b>${fmt(rem)}</b> g</span><span><b>${pct}</b>% 사용</span><span>약 <b>${b.dose>0?Math.floor(rem/num(b.dose)):0}</b>잔 남음</span><span>기록 <b>${b.log.length}</b>잔 · 사용 ${fmt(used)} g</span><span>1잔 ${fmt(num(b.dose))}g 기준 · ${size===100?'100 g ≈ 5~8잔':'200 g ≈ 10~16잔'}</span></div></div>`;
+
+ /* 03 both tracks */
+ const trk=k=>`<div class="ps-trk ${k}"><div class="th">${k==='ice'?'✦':'◍'}<b>${k.toUpperCase()}</b><span>3 SHOTS · 튜닝 01 → 02 → 03</span></div>
+  ${b.tune[k].map((s,i)=>{const canIce=k==='ice';
+   return `<div class="ps-st${i===0?' first':''}${i===2?' fin '+k:''}"><div class="ps-sth"><span class="pno">0${i+1}</span><b>${STEPS[i][0]}</b><small>${STEPS[i][1]}</small><span class="pdp">${s.date?dp(s.date):''}</span></div>
+    <div class="ps-pf">${f('날짜',s.date)}${f('드리퍼·필터',s.dripper,'wide')}${f('분쇄도',s.grind)}${f('물 온도',s.temp?fmt(num(s.temp))+'℃':'')}
+     ${f('원두',s.bean?s.bean+'g':'')}${f('물',s.water?s.water+'g':'')}${canIce?f('얼음',s.ice?s.ice+'g':''):''}${f('총시간',s.time)}</div>
+    <div class="ps-dg"><div class="r"><span>산미</span>${dot(s.acid)}</div><div class="r"><span>단맛</span>${dot(s.sweet)}</div><div class="r"><span>바디</span>${dot(s.body)}</div><div class="r"><span>클린</span>${dot(s.clean)}</div></div>
+    <div class="ps-memo">${f('메모 →',s.memo)}</div></div>`}).join('')}</div>`;
+
+ /* 04 log table */
+ const rows=[];const n=Math.max(16,b.log.length);
+ for(let i=0;i<n;i++){const l=b.log[i];
+  rows.push(`<tr${l?'':' class="psblank"'}><td class="n">${pad(i+1)}</td><td>${l?esc((''+l.date).slice(5).replace('-','.')):'&nbsp;'}</td><td class="ox">${l?(l.type==='ice'?'○':'△'):'○ △'}</td><td>${l&&l.dose?esc(l.dose)+' g':'&nbsp;'}</td><td>${l?esc(l.recipe||recipeSum(bestStage(b)||st0(),false)):''}</td><td class="st">${l&&l.stars?'★'.repeat(l.stars):''}</td><td>${l?esc(l.memo||''):''}</td></tr>`)}
+ const logTable=`<table class="ps-lg"><colgroup><col style="width:8mm"><col style="width:15mm"><col style="width:13mm"><col style="width:14mm"><col><col style="width:16mm"><col style="width:52mm"></colgroup><thead><tr><th>NO.</th><th>날짜</th><th>O/△</th><th>도징 g</th><th>레시피 (원두/물/온도/시간)</th><th>별점</th><th>한 줄 메모 · 바뀐 점</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+
+ /* 05 flavor */
+ const cx=70,cy=64,R=50,rp=(i,r)=>{const a=-Math.PI/2+i*Math.PI/4;return [(cx+r*Math.cos(a)).toFixed(1),(cy+r*Math.sin(a)).toFixed(1)]};
+ const ring=r=>Array.from({length:8},(_,i)=>rp(i,r).join(',')).join(' ');
+ const poly=Array.from({length:8},(_,i)=>{const a=catAvg(b,i);return rp(i,R*(a||0)/5).join(',')}).join(' ');
+ const top3=rated(b).sort((x,y)=>y.v-x.v).slice(0,3);
+ const radar=`<div class="ps-radar"><svg viewBox="-26 0 192 132" role="img" aria-label="향미 레이더">
+   ${[1,2,3,4,5].map(k=>`<polygon points="${ring(R*k/5)}" fill="none" stroke="#DDDAD5" stroke-width="0.5"/>`).join('')}
+   ${Array.from({length:8},(_,i)=>{const p=rp(i,R);return `<line x1="${cx}" y1="${cy}" x2="${p[0]}" y2="${p[1]}" stroke="#DDDAD5" stroke-width="0.5"/>`}).join('')}
+   <polygon points="${poly}" fill="rgba(34,56,74,.16)" stroke="#22384A" stroke-width="1"/>
+   <circle cx="${cx}" cy="${cy}" r="13" fill="#23282B"/><text x="${cx}" y="${cy-1}" text-anchor="middle" font-size="4.6" fill="#fff" letter-spacing="0.6">FLAVOR</text><text x="${cx}" y="${cy+4}" text-anchor="middle" font-size="3.6" fill="#cfcfcf" letter-spacing="0.5">FINGERPRINT</text>
+   ${CATS.map((c,i)=>{const p=rp(i,R+10);const short=['플로럴','시트러스','핵과','열대','베리','티·허브','단맛','발효'][i];const anchor=i===0||i===4?'middle':(i<4?'start':'end');return `<text x="${p[0]}" y="${p[1]}" text-anchor="${anchor}" font-size="3.4" fill="#6E7075">${short}</text>`}).join('')}
+  </svg><div class="top3"><h5>MY TOP 3</h5>${[0,1,2].map(i=>top3[i]?`<div><span>${i+1}. ${esc(top3[i].d)}</span><span>${esc(top3[i].c)} · ${top3[i].v}</span></div>`:`<div><span>${i+1}.</span><span>—</span></div>`).join('')}</div></div>`;
+ const cats=CATS.map((c,ci)=>{const a=catAvg(b,ci);return `<div class="ps-cat"><h4><span class="pt"></span>${esc(c.n)}<span class="avg">${a?a.toFixed(1):'—'}</span></h4>${c.d.map((d,di)=>`<div class="r"><span>${esc(d)}</span>${dot(num(b.flavor[ci+'-'+di]))}</div>`).join('')}</div>`}).join('');
+
+ /* 06 temp curve */
+ const temps=TEMPS.map(([k,lab,sub,col])=>`<div class="ps-tc"><div class="h" style="background:${col}"><b>${lab}</b><span>${sub}</span></div><div class="b">${f('느껴지는 향·맛',b.temp[k].note)}${f('밸런스 메모',b.temp[k].bal)}</div></div>`).join('');
+
+ /* 07 finish + lock */
+ const r=b.recipe;
+ const finish=`<div class="ps-07"><div>${f('가장 좋았던 잔 BEST CUP',b.finish.best)}${f('아쉬웠던 잔 WORST CUP',b.finish.worst)}${f('다음 봉지에서 NEXT BAG',b.finish.next)}${f('이 원두를 한 단어로 ONE WORD',b.finish.word)}
+   <div class="ps-row ps-r3" style="margin-top:1.6mm">${f('ICE vs HOT',b.finish.ivh?b.finish.ivh.toUpperCase():'')}${f('재구매',b.finish.rebuy==='yes'?'예':b.finish.rebuy==='no'?'아니오':'')}</div></div>
+  <div class="ps-best"><h4>🔒 BEST RECIPE LOCK ${b.locked?'· LOCKED':''}</h4><dl>${RF.filter(([k])=>k!=='sign').map(([k,lab,u])=>`<dt class="${k==='dripper'?'wide':''}">${lab}</dt><dd class="${k==='dripper'?'wide':''}">${r[k]?esc(r[k])+(u||''):'—'}</dd>`).join('')}<dt class="wide">서명</dt><dd class="wide">${esc(r.sign||'')}</dd></dl></div></div>`;
+
+ $('#printSheet').innerHTML=`
+ <section class="ps">${hd('01')}
+  ${sh('01','BEAN IDENTITY','원두의 얼굴 — 라벨처럼 한눈에')}
+  <div class="ps-row ps-r1">${f('원두명 BEAN',inf.name)}${f('로스터리 ROASTER',inf.roaster)}${f('로스팅일 ROAST DATE',inf.roastDate?(''+inf.roastDate).replace(/-/g,'.'):'')}${f('개봉일 OPEN · D+0',inf.openDate?inf.openDate.replace(/-/g,'.'):'')}</div>
+  <div class="ps-row ps-r2">${f('국가·산지 ORIGIN',inf.origin)}${f('농장·프로듀서 FARM',inf.farm)}${f('고도 MASL',inf.masl?inf.masl+' m':'')}${f('품종 VARIETY',inf.variety)}${f('가공 PROCESS',inf.process)}</div>
+  <div class="ps-row ps-r3"><div><div class="ps-roast">배전도 ROAST LEVEL · 라이트 → 다크</div><div class="ps-rl">${ROAST.map((c,i)=>`<i class="${i===inf.roast-1?'on':''}" style="background:${c}"><b>${i+1}</b></i>`).join('')}</div></div>${f('구매처·가격 SHOP · PRICE',inf.shop)}</div>
+  <div class="ps-row ps-r3">${f('로스터 공식 컵노트 ROASTER\'S CUP NOTES',inf.notes)}${f('첫인상·보관 메모 FIRST IMPRESSION',inf.first)}</div>
+  ${sh('02',`100 g / 200 g JOURNEY`,'한 잔 기록할 때마다 게이지가 줄어듭니다')}
+  ${journey}
+  ${sh('03','ICE / HOT TUNING','1차 → 2차 → 3차로 레시피를 잡고, 그 뒤는 04 로그에')}
+  <div class="ps-duo">${trk('ice')}${trk('hot')}</div>
+  <div class="ps-foot"><span>COFFEE LAB SHEET · ${esc(inf.name||'이름 없는 원두')}</span><span>01 / 02 — BEAN IDENTITY · JOURNEY · TUNING</span></div>
+ </section>
+ <section class="ps">${hd('02')}
+  ${sh('04','DAILY POUR LOG','잔마다 한 장 — 봉지를 비울 때까지')}
+  ${logTable}
+  ${sh('05','FLAVOR FINGERPRINT','1 아쉬움 ~ 5 강함 — 칠하기만 해도 지문이 됩니다')}
+  <div class="ps-fp">${cats}${radar}</div>
+  ${sh('06','TEMP CURVE','HOT 첫 잔 · WARM 식으면 · COOL 마지막 — 온도가 달라지면 향도 달라집니다')}
+  <div class="ps-tri">${temps}</div>
+  <svg viewBox="0 0 560 40" style="width:100%;height:9mm" aria-hidden="true"><path d="M10 12 C 150 14, 300 20, 550 30" fill="none" stroke="#22384A" stroke-width="1.6"/>${[10,280,550].map((x,i)=>`<circle cx="${x}" cy="${[12,20,30][i]}" r="3" fill="#fff" stroke="#22384A" stroke-width="1.6"/>`).join('')}</svg>
+  ${sh('07','FINISH NOTE & BEST LOCK','봉지의 끝에서 남기는 한 장')}
+  ${finish}
+  <div class="ps-foot"><span>COFFEE LAB SHEET · ${size} g 봉지 · ${b.log.length}잔 기록</span><span>02 / 02 — DAILY POUR LOG · FLAVOR · FINISH</span></div>
+ </section>`;
+}
+
+/* ---------- backup ---------- */
+async function doExport(){const json=JSON.stringify({app:'coffee-lab-sheet',v:1,exported:new Date().toISOString(),cur:S.cur,bags:S.bags},null,2);
+ const name=`coffee-lab-${today().replace(/-/g,'')}.json`;$('#expTa').value=json;$('#expOut').hidden=false;let done=false;
+ try{const f=new File([json],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Coffee Lab 백업'});done=true}}catch(e){if(e&&e.name==='AbortError')done=true}
+ if(!done){try{const u=URL.createObjectURL(new Blob([json],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}catch(e){}}
+ toast('백업을 만들었어요 — '+name);}
+async function copyExp(){const ta=$('#expTa');try{await navigator.clipboard.writeText(ta.value);toast('복사했어요')}catch(e){ta.focus();ta.select();try{ta.setSelectionRange(0,ta.value.length)}catch(_){}toast('선택해 두었어요 — 길게 눌러 복사하세요')}}
+async function importData(txt){let o;try{o=JSON.parse(txt)}catch(e){toast('JSON을 읽을 수 없어요');return}
+ let list=Array.isArray(o)?o:(o&&Array.isArray(o.bags))?o.bags:(o&&o.info)?[o]:null;
+ if(!list||!list.length){toast('원두 데이터가 없어요');return}
+ list=list.filter(x=>x&&typeof x==='object').map(x=>fill(newBag(),x));
+ const mode=($('input[name=imode]:checked')||{}).value||'merge';
+ if(mode==='over'){if(!await ask('덮어쓸까요?',`지금 봉지 ${S.bags.length}개가 가져온 ${list.length}개로 바뀝니다.`,'덮어쓰기',true))return;S.bags=list;S.cur=(o.cur&&list.some(b=>b.id===o.cur))?o.cur:list[0].id;toast(`${list.length}개 봉지로 덮어썼어요`)}
+ else{let add=0,up=0;list.forEach(nb=>{const i=S.bags.findIndex(x=>x.id===nb.id);if(i<0){S.bags.push(nb);add++}else if((nb.updated||0)>(S.bags[i].updated||0)){S.bags[i]=nb;up++}});toast(`병합 완료 · 새 봉지 ${add} · 갱신 ${up}`)}
+ saveNow();renderAll();storageInfo();}
+async function doReset(){if(!await ask('전체 초기화','모든 봉지와 잔 기록, 향미 지문이 지워집니다.','계속',true))return;
+ if(!await ask('정말로 지울까요?','되돌릴 수 없어요. 필요하면 먼저 JSON 내보내기를 하세요.','모두 지우기',true))return;
+ try{localStorage.removeItem(KEY)}catch(e){}fresh();renderAll();go('bean');saveNow();toast('초기화했어요')}
+
+/* ---------- events ---------- */
+function onField(e){const el=e.target.closest('[data-k]');if(!el||el.readOnly)return;const k=el.dataset.k,b=bag();setPath(b,k,el.value);touch();
+ if(k==='dose'||/^log\.\d+\.dose$/.test(k))updateGauge();
+ if(k.endsWith('.date')||k==='info.openDate')updateDp();
+ if(k==='info.name')renderHeader();
+ save();}
+document.addEventListener('input',onField);
+document.addEventListener('change',e=>{if(e.target.id==='impFile'){const f=e.target.files&&e.target.files[0];if(f){const r=new FileReader();r.onload=()=>importData(String(r.result));r.readAsText(f)}e.target.value='';return}onField(e)});
+document.addEventListener('submit',e=>{const f=e.target.closest('.addt');if(!f)return;e.preventDefault();const inp=$('input',f),v=inp.value.trim();if(!v)return;const tags=bag().phases[f.dataset.ph].tags;if(!tags.includes(v))tags.push(v);touch();renderPhases();save();const n=$('#add_'+f.dataset.ph);if(n)n.focus()});
+const ACT={
+ sheet:openSheet,closeSheet,newBag:makeBag,
+ cup:()=>{const b=bag(),s=bestStage(b);addCup({dose:b.dose,recipe:s?recipeSum(s,b.track==='ice'):''})},
+ addRow:()=>addCup({}),
+ cupFrom:(t,d)=>{const b=bag(),s=b.tune[b.track][+d.i];addCup({dose:s.bean||b.dose,recipe:recipeSum(s,b.track==='ice')})},
+ delCup:async(t,d)=>{const i=+d.i;if(!await ask(`${i+1}잔 기록을 지울까요?`,'게이지에서도 빠집니다.','삭제',true))return;bag().log.splice(i,1);touch();renderLog();updateGauge();save()},
+ lockFinal:async()=>{const b=bag();if(!bestStage(b)){toast('03 ICE/HOT 튜닝을 먼저 채워 주세요');go('bean');return}
+  if(b.locked&&!await ask('인생 레시피를 바꿀까요?','이미 잠긴 레시피를 3차 FINAL LOCK으로 덮어씁니다.','덮어쓰기'))return;
+  pullFinal(b);b.locked=true;b.lockedAt=today();touch();renderBest();renderHeader();save();toast('인생 레시피로 잠갔어요 — 향미·커브 탭 07')},
+ pullFinal:()=>{const b=bag();pullFinal(b);touch();renderBest();save();toast(b.track.toUpperCase()+' 3차 레시피를 불러왔어요')},
+ toggleLock:async()=>{const b=bag();if(b.locked){if(!await ask('잠금을 풀까요?','레시피를 다시 고칠 수 있게 됩니다.','잠금 해제'))return;b.locked=false}
+  else{if(!RF.some(([k])=>b.recipe[k]))pullFinal(b);if(!b.recipe.date)b.recipe.date=today();b.locked=true;b.lockedAt=today()}
+  touch();renderBest();renderHeader();save()},
+ export:doExport,copyExp,importTa:()=>{const v=$('#impTa').value.trim();if(v)importData(v);else toast('붙여넣은 내용이 없어요')},
+ print:()=>{saveNow();buildPrint();$('#prNote').hidden=false;try{window.print()}catch(e){}},
+ reset:doReset
+};
+document.addEventListener('click',e=>{const t=e.target.closest('button,[data-open]');if(!t||t.closest('.modal'))return;const d=t.dataset,b=bag();
+ if(d.dot){const v=+d.v,cur=num(getPath(b,d.dot)),nv=cur===v?0:v;setPath(b,d.dot,nv);touch();
+  $$('.dot',t.parentElement).forEach(x=>{const xv=+x.dataset.v;x.classList.toggle('on',xv<=nv);x.setAttribute('aria-pressed',xv===nv)});
+  if(d.dot.startsWith('flavor.'))updateFlavor();save();return}
+ if(d.roast){const v=+d.roast;b.info.roast=b.info.roast===v?0:v;touch();$$('[data-roast]').forEach(x=>{const on=+x.dataset.roast===b.info.roast;x.classList.toggle('on',on);x.setAttribute('aria-checked',on)});save();return}
+ if(d.size){b.size=+d.size;b.dose=b.size===100?'15':'18';touch();renderJourney();renderHeader();save();return}
+ if(d.track){b.track=d.track;touch();renderTuning();const be=$('#best');if(be&&!b.locked)renderBest();save();return}
+ if(d.ltype){const l=b.log[+d.i];l.type=d.ltype;touch();$$('button',t.parentElement).forEach(x=>x.setAttribute('aria-pressed',x.dataset.ltype===l.type));save();return}
+ if(d.chip){const tags=b.phases[d.chip].tags,i=tags.indexOf(d.t);if(i<0)tags.push(d.t);else tags.splice(i,1);touch();renderPhases();save();return}
+ if(d.pick){const cur=getPath(b,d.pick);setPath(b,d.pick,cur===d.v?'':d.v);touch();$$('button',t.parentElement).forEach(x=>x.setAttribute('aria-pressed',getPath(b,d.pick)===x.dataset.v));save();return}
+ if(d.sort){sortBy=d.sort;$$('#sortSeg button').forEach(x=>x.setAttribute('aria-selected',x.dataset.sort===sortBy));renderBox();return}
+ if(d.tab){go(d.tab);return}
+ if(d.open){switchBag(d.open);return}
+ if(d.del){delBag(d.del);return}
+ if(d.act&&ACT[d.act])ACT[d.act](t,d);
+});
+$('#q').addEventListener('input',e=>{q=e.target.value;renderBox()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet()}});
+window.addEventListener('pagehide',saveNow);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveNow()});
+window.addEventListener('beforeprint',()=>{try{buildPrint()}catch(e){}});
+
+/* header height + touch icon */
+const hdrRO=new ResizeObserver(()=>document.documentElement.style.setProperty('--hh',$('#hdr').offsetHeight+'px'));hdrRO.observe($('#hdr'));
+try{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');x.fillStyle='#FAFAF7';x.fillRect(0,0,180,180);x.fillStyle='#23282B';x.beginPath();x.arc(90,90,78,0,Math.PI*2);x.fill();
+ x.fillStyle='#fff';x.textAlign='center';x.textBaseline='alphabetic';x.font='700 54px "Helvetica Neue",Arial,sans-serif';x.fillText('100',82,108);x.font='600 24px "Helvetica Neue",Arial,sans-serif';x.fillText('g',138,84);
+ $('link[rel=apple-touch-icon]').href=c.toDataURL('image/png')}catch(e){}
+
+load();renderAll();go(S.tab||'bean',false);
+try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$('#sv').textContent='저장 불가'}
+}
+</script>
+</body>
+</html>
