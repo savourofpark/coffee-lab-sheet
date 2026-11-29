@@ -127,7 +127,7 @@ input[readonly]{border-bottom-style:solid;border-bottom-color:transparent}
 .trk button svg{width:22px;height:22px;flex:none}
 .trk b{font-size:17px;letter-spacing:.3em;font-weight:600}
 .trk small{font-size:9.5px;letter-spacing:.15em;color:var(--mute);margin-left:auto;white-space:nowrap}
-@media(max-width:440px){.trk small{display:none}}
+@media(max-width:440px){.trk small{font-size:8.5px;letter-spacing:.1em}}
 .trk .ice[aria-selected=true]{background:var(--navy);border-color:var(--navy);color:#fff}
 .trk .hot[aria-selected=true]{background:var(--terra);border-color:var(--terra);color:#fff}
 .trk [aria-selected=true] small{color:rgba(255,255,255,.75)}
@@ -156,6 +156,28 @@ input[readonly]{border-bottom-style:solid;border-bottom-color:transparent}
 .stars .dot.on::before{background:var(--ink)}
 .lockb{width:100%;margin-top:14px;min-height:50px;display:flex;align-items:center;justify-content:center;gap:8px;border:1.5px solid var(--c);color:var(--c);background:#fff;border-radius:5px;letter-spacing:.06em}
 .lockb svg{width:18px;height:18px}
+.tdel{margin-left:2px;flex:none;width:34px;height:34px;border:1px solid var(--line);background:#fff;border-radius:4px;display:grid;place-items:center;padding:0;color:var(--mute)}
+.tdel svg{width:14px;height:14px}
+.tch .dp+.tdel{margin-left:0}
+.tc .row .btn{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.tc .row .btn svg{width:14px;height:14px}
+
+/* tastings */
+.tsbox{margin-bottom:12px}
+.tsh{display:flex;align-items:baseline;gap:8px;margin-bottom:2px}
+.tsh b{font-size:12.5px;letter-spacing:.28em;font-weight:600}
+.tsh small{margin-left:auto;font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}
+.tsbar{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 2px}
+.tchip{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:44px;border:1px solid var(--line);background:#fff;border-radius:22px;padding:0 14px;font-size:13px;white-space:nowrap;max-width:220px}
+.tchip span{overflow:hidden;text-overflow:ellipsis}
+.tchip b{flex:none;font-size:11px;letter-spacing:.1em;color:var(--mute);font-variant-numeric:tabular-nums}
+.tchip[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.tchip[aria-selected=true] b{color:rgba(255,255,255,.7)}
+.tchip.add{border-style:dashed;color:var(--navy);padding:0 12px}
+.tchip.add b{color:inherit;font-size:14px;letter-spacing:0}
+.tmeta{display:grid;grid-template-columns:1.5fr 1fr;gap:0 14px;margin-top:2px}
+.trow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.trow .cap{margin:0}
 
 /* log */
 .lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-bottom:4px}
@@ -515,6 +537,8 @@ const CATS=[
 ];
 const ROAST=['#F1EEE9','#DDDAD5','#C6C3BD','#AEABA5','#97938D','#827E77','#6D6962','#58544D'];
 const STEPS=[['BASELINE','첫 세팅'],['Δ TUNE','하나씩 조정'],['FINAL LOCK','확정']];
+const stepOf=(i,n)=>i===0?STEPS[0]:(i===n-1?STEPS[2]:(i===1?STEPS[1]:['Δ TUNE','추가 조정']));
+const TMIN=3;
 const PH=[['top','TOP','첫 모금 · 고온'],['middle','MIDDLE','식으며 · 중온'],['finish','FINISH','여운 · 저온']];
 const TEMPS=[['hot','HOT','첫 잔 · 고온','#A24E2A'],['warm','WARM','식으면 · 중온','#8A6B57'],['cool','COOL','마지막 · 저온','#22384A']];
 const RF=[['dripper','드리퍼·필터','',{cls:'w2'}],['grind','분쇄도','',{}],['temp','물 온도','℃',{dec:1}],['bean','원두','g',{dec:1}],['water','물','g',{dec:1}],['ice','얼음','g',{dec:1}],['time','총시간','',{ph:'2:30'}],['date','확정일','',{type:'date'}],['sign','서명','',{}]];
@@ -540,13 +564,30 @@ const getPath=(o,p)=>p.split('.').reduce((a,k)=>a==null?a:a[k],o);
 const setPath=(o,p,v)=>{const ks=p.split('.');let a=o;for(let i=0;i<ks.length-1;i++){if(a[ks[i]]==null)a[ks[i]]={};a=a[ks[i]]}a[ks[ks.length-1]]=v};
 
 const st0=()=>({date:today(),dripper:'',grind:'',temp:'',bean:'',water:'',ice:'',time:'',acid:0,sweet:0,body:0,clean:0,memo:''});
-const newBag=()=>({id:uid(),created:Date.now(),updated:Date.now(),size:100,dose:'15',
- info:{name:'',roaster:'',origin:'',farm:'',variety:'',process:'',masl:'',roastDate:'',openDate:today(),roast:0,shop:'',notes:'',first:''},
- track:'ice',tune:{ice:[st0(),st0(),st0()],hot:[st0(),st0(),st0()]},log:[],flavor:{},
+const tasting0=()=>({id:uid(),label:'',date:today(),memo:'',flavor:{},
  phases:{top:{tags:[]},middle:{tags:[]},finish:{tags:[]}},
  temp:{hot:{note:'',bal:''},warm:{note:'',bal:''},cool:{note:'',bal:''}},
- finish:{best:'',worst:'',next:'',word:'',ivh:'',rebuy:''},
+ finish:{best:'',worst:'',next:'',word:'',ivh:'',rebuy:''}});
+const newBag=()=>({id:uid(),created:Date.now(),updated:Date.now(),size:100,dose:'15',
+ info:{name:'',roaster:'',origin:'',farm:'',variety:'',process:'',masl:'',roastDate:'',openDate:today(),roast:0,shop:'',notes:'',first:''},
+ track:'ice',tune:{ice:[st0(),st0(),st0()],hot:[st0(),st0(),st0()]},log:[],
+ tastings:[tasting0()],tst:0,
  recipe:{dripper:'',grind:'',temp:'',bean:'',water:'',ice:'',time:'',date:'',sign:''},locked:false,lockedAt:''});
+/* 저장된(또는 가져온) 봉지를 현재 구조로 정규화 — 예전 1세트 테이스팅은 tastings[0]으로 이관 */
+function normBag(raw){const src=(raw&&typeof raw==='object')?raw:{};const b=fill(newBag(),src);
+ ['ice','hot'].forEach(k=>{const a=(src.tune&&Array.isArray(src.tune[k]))?src.tune[k]:[];const n=Math.max(TMIN,a.length);
+  b.tune[k]=Array.from({length:n},(_,i)=>fill(st0(),(a[i]&&typeof a[i]==='object')?a[i]:{}))});
+ const ta=Array.isArray(src.tastings)?src.tastings:[];
+ if(ta.length){b.tastings=ta.map(o=>fill(tasting0(),(o&&typeof o==='object')?o:{}))}
+ else{const t=b.tastings[0];
+  if(src.flavor&&typeof src.flavor==='object')t.flavor={...src.flavor};
+  if(src.phases&&typeof src.phases==='object')['top','middle','finish'].forEach(k=>{const g=src.phases[k];if(g&&Array.isArray(g.tags))t.phases[k].tags=g.tags.map(String)});
+  if(src.temp&&typeof src.temp==='object')['hot','warm','cool'].forEach(k=>{const v=src.temp[k];if(v&&typeof v==='object'){t.temp[k].note=v.note==null?'':String(v.note);t.temp[k].bal=v.bal==null?'':String(v.bal)}});
+  if(src.finish&&typeof src.finish==='object')Object.keys(t.finish).forEach(k=>{if(src.finish[k]!=null&&src.finish[k]!=='')t.finish[k]=String(src.finish[k])});
+  b.tastings=[t];}
+ delete b.flavor;delete b.phases;delete b.temp;delete b.finish;
+ b.tst=Math.min(Math.max(0,parseInt(b.tst,10)||0),b.tastings.length-1);
+ return b}
 function fill(def,o){
  if(Array.isArray(def)){if(!Array.isArray(o))return def;if(def.length&&def[0]&&typeof def[0]==='object')return def.map((d,i)=>fill(d,o[i]));return o}
  if(def&&typeof def==='object'){const src=(o&&typeof o==='object'&&!Array.isArray(o))?o:{};const r={};for(const k in def)r[k]=fill(def[k],src[k]);for(const k in src)if(!(k in r))r[k]=src[k];return r}
@@ -556,10 +597,15 @@ function fill(def,o){
 let S;
 function fresh(){const b=newBag();S={v:1,cur:b.id,tab:'bean',bags:[b]}}
 function load(){
- try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&Array.isArray(o.bags)&&o.bags.length){S={v:1,cur:o.cur,tab:o.tab||'bean',bags:o.bags.map(b=>fill(newBag(),b))};if(!S.bags.some(b=>b.id===S.cur))S.cur=S.bags[0].id;return}}}catch(e){}
+ try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&Array.isArray(o.bags)&&o.bags.length){S={v:1,cur:o.cur,tab:o.tab||'bean',bags:o.bags.map(b=>normBag(b))};if(!S.bags.some(b=>b.id===S.cur))S.cur=S.bags[0].id;return}}}catch(e){}
  fresh();
 }
 const bag=()=>S.bags.find(b=>b.id===S.cur)||S.bags[0];
+const trOf=b=>{const a=(b&&Array.isArray(b.tastings)&&b.tastings.length)?b.tastings:[tasting0()];return a[Math.min(Math.max(0,parseInt(b&&b.tst,10)||0),a.length-1)]};
+const tr=()=>trOf(bag());
+const isTK=k=>/^(flavor|phases|temp|finish)\./.test(k);
+function rget(k){const b=bag();if(k.indexOf('t.')===0)return getPath(trOf(b),k.slice(2));return isTK(k)?getPath(trOf(b),k):getPath(b,k)}
+function rset(k,v){const b=bag();if(k.indexOf('t.')===0)setPath(trOf(b),k.slice(2),v);else if(isTK(k))setPath(trOf(b),k,v);else setPath(b,k,v);b.updated=Date.now()}
 let saveT=0;
 function save(){clearTimeout(saveT);const sv=$('#sv');sv.textContent='저장 중';sv.classList.add('busy');saveT=setTimeout(saveNow,300)}
 let warnOnce=false;
@@ -572,14 +618,14 @@ const pctOf=b=>Math.min(100,usedG(b)/b.size*100);
 /* ---------- builders ---------- */
 const sh=(n,t,s)=>`<div class="sh"><b>${n}</b><h2>${t}</h2><small>${s}</small></div>`;
 function fld(label,en,k,o={}){
- const v=getPath(bag(),k)??'';const id='f_'+k.replace(/[^\w]/g,'_');
+ const v=rget(k)??'';const id='f_'+k.replace(/[^\w]/g,'_');
  const ph=o.ph?` placeholder="${esc(o.ph)}"`:'';const ro=o.ro?' readonly':'';
  const ctl=o.ta?`<textarea id="${id}" data-k="${k}" rows="${o.rows||2}"${ph}${ro}>${esc(v)}</textarea>`
   :`<input id="${id}" data-k="${k}" type="${o.type||'text'}"${o.dec?' inputmode="decimal"':''}${ph}${ro} value="${esc(v)}" autocomplete="off">`;
  return `<div class="f ${o.cls||''}"><label class="lb" for="${id}">${label}${en?` <em>${en}</em>`:''}</label>${o.unit?`<div class="iw">${ctl}<span class="unit">${o.unit}</span></div>`:ctl}</div>`;
 }
 function dots(k,label,o={}){
- const v=num(getPath(bag(),k));
+ const v=num(rget(k));
  return `<div class="dr"><span class="dl" id="dl_${k.replace(/[^\w]/g,'_')}">${esc(label)}</span><span class="dots${o.star?' stars':''}" role="group" aria-labelledby="dl_${k.replace(/[^\w]/g,'_')}">${[1,2,3,4,5].map(i=>`<button type="button" class="dot${i<=v?' on':''}" data-dot="${k}" data-v="${i}" aria-label="${esc(label)} ${i}${o.star?'점':'단계'}" aria-pressed="${i===v}"></button>`).join('')}</span></div>`;
 }
 const recipeSum=(s,ice)=>[s.bean&&s.bean+'g',s.water&&s.water+'g',ice&&s.ice&&'얼음 '+s.ice+'g',s.temp&&s.temp+'℃',s.time].filter(Boolean).join(' / ');
@@ -610,7 +656,7 @@ function renderBean(){const b=bag();
  </div>
  ${sh('02','100 g / 200 g JOURNEY','한 잔 기록할 때마다 게이지가 줄어듭니다')}
  <div class="card" id="journey"></div>
- ${sh('03','ICE / HOT TUNING','1차 → 2차 → 3차로 레시피를 잡고, 그 뒤는 04 로그에')}
+ ${sh('03','ICE / HOT TUNING','기본 3단계에서 시작 — 필요한 만큼 단계를 더하고 마지막 단계를 잠그세요')}
  <div id="tuning"></div>
  ${sh('04','DAILY POUR LOG','잔마다 한 장 — 봉지를 비울 때까지')}
  <div id="log"></div>`;
@@ -636,11 +682,11 @@ function updateGauge(){const b=bag(),size=b.size,used=usedG(b),remain=Math.max(0
  <p class="gw">${pct>=100?'봉지를 다 비웠어요. 07 피니시 노트로 마무리하세요.':pct>=95?'거의 다 썼어요 — 마지막 한 잔 정도예요. 다음 봉지를 준비하세요.':''}</p>
  <p class="cap">1잔 ${fmt(dose)}g 기준 · ${b.size===100?'100 g ≈ 5~8잔':'200 g ≈ 10~16잔'} · 기록 ${b.log.length}잔 · 사용 ${fmt(used)}g</p>`;
 }
-function renderTuning(){const b=bag(),t=b.track;
- $('#tuning').innerHTML=`<div class="trk" role="tablist" aria-label="튜닝 트랙">${['ice','hot'].map(k=>`<button type="button" role="tab" class="${k}" aria-selected="${t===k}" data-track="${k}">${I[k]}<b>${k.toUpperCase()}</b><small>3 SHOTS · 튜닝</small></button>`).join('')}</div>
- <div class="tl ${t}">${b.tune[t].map((s,i)=>{const p=`tune.${t}.${i}`;return `${i?`<div class="arr" aria-hidden="true">${I.down}</div>`:''}
-  <div class="tc${i===2?' fin':''}">
-   <div class="tch"><span class="pno">0${i+1}</span><b>${STEPS[i][0]}</b><small>${STEPS[i][1]}</small><span class="dp" data-dp="${p}.date">${dplus(s.date)}</span></div>
+function renderTuning(){const b=bag(),t=b.track,a=b.tune[t],n=a.length;
+ $('#tuning').innerHTML=`<div class="trk" role="tablist" aria-label="튜닝 트랙">${['ice','hot'].map(k=>`<button type="button" role="tab" class="${k}" aria-selected="${t===k}" data-track="${k}">${I[k]}<b>${k.toUpperCase()}</b><small>${b.tune[k].length} SHOTS · 튜닝</small></button>`).join('')}</div>
+ <div class="tl ${t}">${a.map((s,i)=>{const p=`tune.${t}.${i}`,st=stepOf(i,n),last=i===n-1;return `${i?`<div class="arr" aria-hidden="true">${I.down}</div>`:''}
+  <div class="tc${last?' fin':''}">
+   <div class="tch"><span class="pno">${pad(i+1)}</span><b>${st[0]}</b><small>${st[1]}</small><span class="dp" data-dp="${p}.date">${dplus(s.date)}</span>${i>=TMIN?`<button type="button" class="tdel" data-act="delStage" data-i="${i}" aria-label="${i+1}차 단계 삭제">${I.x}</button>`:''}</div>
    <div class="g">
     ${fld('날짜','',p+'.date',{type:'date'})}${fld('드리퍼·필터','',p+'.dripper',{ph:'V60 · 하리오'})}
     ${fld('분쇄도','',p+'.grind',{ph:'클릭 수'})}${fld('물 온도','',p+'.temp',{dec:1,unit:'℃'})}
@@ -649,9 +695,10 @@ function renderTuning(){const b=bag(),t=b.track;
    </div>
    <div class="dg">${dots(p+'.acid','산미')}${dots(p+'.sweet','단맛')}${dots(p+'.body','바디')}${dots(p+'.clean','클린')}</div>
    ${fld('메모 →','',p+'.memo',{ph:'바꾼 한 가지와 결과'})}
-   <div class="row"><button type="button" class="btn sm" data-act="cupFrom" data-i="${i}">이 레시피로 한 잔 기록</button></div>
+   <div class="row"><button type="button" class="btn sm" data-act="cupFrom" data-i="${i}">이 레시피로 한 잔 기록</button><button type="button" class="btn sm" data-act="lockStage" data-i="${i}">${I.lock} 이 레시피로 잠금</button></div>
   </div>`}).join('')}
-  <button type="button" class="lockb" data-act="lockFinal">${I.lock} 3차를 인생 레시피로 잠금</button>
+  <button type="button" class="btn wide" data-act="addStage" style="margin-top:14px">+ 튜닝 단계 추가 <small>${n+1}차</small></button>
+  <button type="button" class="lockb" data-act="lockFinal">${I.lock} 마지막으로 채운 단계를 인생 레시피로 잠금</button>
  </div>`;
 }
 function renderLog(){const b=bag();
@@ -667,12 +714,22 @@ function renderLog(){const b=bag();
 }
 function addCup(o){const b=bag();b.log.push({id:uid(),date:today(),type:b.track,dose:b.dose,recipe:'',stars:0,memo:'',...o});touch();renderLog();updateGauge();save();
  const n=b.log.length;toast(`${n}잔째 기록 · ${dplus(today())||'오늘'} · ${fmt(Math.max(0,b.size-usedG(b)))}g 남음`);}
-function bestStage(b){const a=b.tune[b.track];for(let i=2;i>=0;i--)if(a[i].bean||a[i].water)return a[i];return null}
+function bestStage(b){const a=b.tune[b.track];for(let i=a.length-1;i>=0;i--)if(a[i].bean||a[i].water)return a[i];return null}
+const lastIce=b=>{const a=b.tune.ice;return a[a.length-1].ice||''};
 
 /* ---------- page 2 ---------- */
-function renderFlavor(){const b=bag();
+function renderFlavor(){const b=bag(),T=b.tastings,ti=Math.min(Math.max(0,parseInt(b.tst,10)||0),T.length-1),tp=T[ti];
  $('#p-flavor').innerHTML=`
- ${sh('05','FLAVOR FINGERPRINT','1 아쉬움 ~ 5 강함 — 칠하기만 해도 지문이 됩니다')}
+ <div class="tsbox">
+  <div class="tsh"><b>테이스팅 기록</b><small>${pad(ti+1)} / ${pad(T.length)} · 한 봉지에 여러 번</small></div>
+  <div class="tsbar" role="tablist" aria-label="테이스팅 선택">${T.map((x,i)=>`<button type="button" role="tab" class="tchip" aria-selected="${i===ti}" data-tst="${i}"><b>${pad(i+1)}</b><span>${esc(x.label||`${i+1}차 테이스팅`)}</span></button>`).join('')}<button type="button" class="tchip add" data-act="addTasting"><b>+</b><span>테이스팅 추가</span></button></div>
+  <div class="tmeta">
+   ${fld('이름','LABEL','t.label',{ph:'개봉 당일 · 에이징 5일차'})}
+   ${fld('기록일','DATE','t.date',{type:'date'})}
+  </div>
+  <div class="trow"><button type="button" class="btn sm danger" data-act="delTasting"${T.length<2?' disabled style="opacity:.4"':''}>이 테이스팅 삭제</button><span class="cap">테이스팅마다 향미·온도·피니시를 따로 남깁니다</span></div>
+ </div>
+ ${sh('05','FLAVOR FINGERPRINT',`테이스팅 ${pad(ti+1)}${tp.label?' · '+esc(tp.label):''} — 1 아쉬움 ~ 5 강함`)}
  <div class="fp"><div class="radarw"><svg id="radar" viewBox="-24 0 448 330" role="img" aria-label="8개 향미 카테고리 평균 레이더"></svg></div>
   <div class="top3"><h3 class="mini">MY TOP 3</h3><ol id="top3"></ol><p class="cap">카테고리 평균은 칠한 항목만으로 계산합니다.</p></div></div>
  <div class="cats">${CATS.map((c,ci)=>`<div class="cat"><div class="cth"><i></i><b>${c.n}</b><small>${pad(ci+1)}</small><span class="ca tn" id="ca${ci}"></span></div>${c.d.map((d,di)=>dots(`flavor.${ci}-${di}`,d)).join('')}</div>`).join('')}</div>
@@ -688,20 +745,20 @@ function renderFlavor(){const b=bag();
  ${sh('07','FINISH NOTE & BEST LOCK','봉지의 끝에서 남기는 한 장')}
  <div class="card">
   <div class="g g2">${fld('가장 좋았던 잔','BEST CUP','finish.best',{ph:'몇 잔째, 무엇이 좋았나'})}${fld('아쉬웠던 잔','WORST CUP','finish.worst')}${fld('다음 봉지에서','NEXT BAG','finish.next')}${fld('이 원두를 한 단어로','ONE WORD','finish.word')}</div>
-  <div class="pick"><span id="pk1">ICE vs HOT</span><div class="seg" role="group" aria-labelledby="pk1">${[['ice','○ ICE'],['hot','△ HOT'],['same','비슷']].map(([v,l])=>`<button type="button" data-pick="finish.ivh" data-v="${v}" aria-pressed="${b.finish.ivh===v}">${l}</button>`).join('')}</div></div>
-  <div class="pick" style="padding-bottom:6px"><span id="pk2">재구매</span><div class="seg" role="group" aria-labelledby="pk2">${[['yes','예'],['maybe','글쎄'],['no','아니오']].map(([v,l])=>`<button type="button" data-pick="finish.rebuy" data-v="${v}" aria-pressed="${b.finish.rebuy===v}">${l}</button>`).join('')}</div></div>
+  <div class="pick"><span id="pk1">ICE vs HOT</span><div class="seg" role="group" aria-labelledby="pk1">${[['ice','○ ICE'],['hot','△ HOT'],['same','비슷']].map(([v,l])=>`<button type="button" data-pick="finish.ivh" data-v="${v}" aria-pressed="${tp.finish.ivh===v}">${l}</button>`).join('')}</div></div>
+  <div class="pick" style="padding-bottom:6px"><span id="pk2">재구매</span><div class="seg" role="group" aria-labelledby="pk2">${[['yes','예'],['maybe','글쎄'],['no','아니오']].map(([v,l])=>`<button type="button" data-pick="finish.rebuy" data-v="${v}" aria-pressed="${tp.finish.rebuy===v}">${l}</button>`).join('')}</div></div>
  </div>
  <div id="best"></div>`;
  updateFlavor();renderBest();
 }
-function catAvg(b,ci){const v=CATS[ci].d.map((_,di)=>num(b.flavor[ci+'-'+di])).filter(x=>x>0);return v.length?v.reduce((a,x)=>a+x,0)/v.length:0}
-function drawRadar(){const b=bag(),cx=200,cy=165,r0=40,R=112,n=8,svg=$('#radar');if(!svg)return;
+function catAvg(t,ci){const f=(t&&t.flavor)||{};const v=CATS[ci].d.map((_,di)=>num(f[ci+'-'+di])).filter(x=>x>0);return v.length?v.reduce((a,x)=>a+x,0)/v.length:0}
+function drawRadar(){const t=tr(),cx=200,cy=165,r0=40,R=112,n=8,svg=$('#radar');if(!svg)return;
  const pt=(i,r)=>{const a=-Math.PI/2+i*2*Math.PI/n;return [cx+r*Math.cos(a),cy+r*Math.sin(a)]};
  const P=(i,r)=>pt(i,r).map(v=>v.toFixed(1)).join(',');
  let s='';
  for(let k=1;k<=5;k++)s+=`<polygon points="${[...Array(n)].map((_,i)=>P(i,r0+(R-r0)*k/5)).join(' ')}" fill="none" stroke="#D9D6CF" stroke-width="${k===5?1:.7}"${k<5?' stroke-dasharray="2 3"':''}/>`;
  for(let i=0;i<n;i++){const [x1,y1]=pt(i,r0),[x2,y2]=pt(i,R);s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#D9D6CF" stroke-width=".7"/>`}
- const av=CATS.map((_,i)=>catAvg(b,i));
+ const av=CATS.map((_,i)=>catAvg(t,i));
  if(av.some(v=>v>0)){s+=`<polygon points="${av.map((v,i)=>P(i,r0+(R-r0)*v/5)).join(' ')}" fill="rgba(34,56,74,.14)" stroke="#22384A" stroke-width="1.6" stroke-linejoin="round"/>`;
   av.forEach((v,i)=>{if(v>0){const [x,y]=pt(i,r0+(R-r0)*v/5);s+=`<circle cx="${x}" cy="${y}" r="3.2" fill="#22384A"/>`}})}
  CATS.forEach((c,i)=>{const [x,y]=pt(i,R+16);const dx=x-cx;const anc=Math.abs(dx)<4?'middle':dx>0?'start':'end';const dy=y<cy-60?-2:y>cy+60?10:4;
@@ -711,18 +768,18 @@ function drawRadar(){const b=bag(),cx=200,cy=165,r0=40,R=112,n=8,svg=$('#radar')
  <text x="${cx}" y="${cy+10}" text-anchor="middle" font-size="5.6" letter-spacing="1.6" fill="rgba(255,255,255,.7)" font-family="system-ui,sans-serif">FINGERPRINT</text>`;
  svg.innerHTML=s;
 }
-function rated(b){const a=[];CATS.forEach((c,ci)=>c.d.forEach((d,di)=>{const v=num(b.flavor[ci+'-'+di]);if(v)a.push({d,c:c.n,v})}));return a}
-function updateFlavor(){const b=bag();drawRadar();
- CATS.forEach((_,i)=>{const e=$('#ca'+i);if(e){const v=catAvg(b,i);e.textContent=v?'평균 '+v.toFixed(1):''}});
- const arr=rated(b).sort((x,y)=>y.v-x.v);const t=$('#top3');
- if(t)t.innerHTML=[0,1,2].map(i=>arr[i]?`<li><b>${esc(arr[i].d)}</b><small>${esc(arr[i].c)} · ${arr[i].v}</small></li>`:`<li class="nil">—</li>`).join('');
+function rated(t){const f=(t&&t.flavor)||{};const a=[];CATS.forEach((c,ci)=>c.d.forEach((d,di)=>{const v=num(f[ci+'-'+di]);if(v)a.push({d,c:c.n,v})}));return a}
+function updateFlavor(){const t=tr();drawRadar();
+ CATS.forEach((_,i)=>{const e=$('#ca'+i);if(e){const v=catAvg(t,i);e.textContent=v?'평균 '+v.toFixed(1):''}});
+ const arr=rated(t).sort((x,y)=>y.v-x.v);const el=$('#top3');
+ if(el)el.innerHTML=[0,1,2].map(i=>arr[i]?`<li><b>${esc(arr[i].d)}</b><small>${esc(arr[i].c)} · ${arr[i].v}</small></li>`:`<li class="nil">—</li>`).join('');
  renderPhases();
 }
-function renderPhases(){const b=bag(),pool=rated(b).map(x=>x.d),el=$('#phases');if(!el)return;
- el.innerHTML=PH.map(([k,t,s])=>{const tags=b.phases[k].tags;const opts=[...new Set([...pool,...tags])];
-  return `<div class="ph"><div class="phh"><b>${t}</b><small>${s}</small></div>
+function renderPhases(){const b=bag(),t=tr(),pool=rated(t).map(x=>x.d),el=$('#phases');if(!el)return;
+ el.innerHTML=PH.map(([k,tt,s])=>{const tags=t.phases[k].tags;const opts=[...new Set([...pool,...tags])];
+  return `<div class="ph"><div class="phh"><b>${tt}</b><small>${s}</small></div>
   <div class="chips">${opts.length?opts.map(d=>`<button type="button" class="chip${tags.includes(d)?' on':''}${pool.includes(d)?'':' cu'}" aria-pressed="${tags.includes(d)}" data-chip="${k}" data-t="${esc(d)}">${esc(d)}</button>`).join(''):'<span class="cap">05에서 칠한 향이 여기 칩으로 떠요. 직접 입력도 됩니다.</span>'}</div>
-  <form class="addt" data-ph="${k}"><input id="add_${k}" aria-label="${t} 노트 직접 입력" placeholder="직접 입력" enterkeyhint="done" autocomplete="off"><button class="btn sm">추가</button></form></div>`}).join('');
+  <form class="addt" data-ph="${k}"><input id="add_${k}" aria-label="${tt} 노트 직접 입력" placeholder="직접 입력" enterkeyhint="done" autocomplete="off"><button class="btn sm">추가</button></form></div>`}).join('');
 }
 function renderBest(){const b=bag(),L=b.locked,r=b.recipe,el=$('#best');if(!el)return;
  el.innerHTML=`<div class="best${L?' locked':''}"><div class="bh"><button type="button" class="lockt" data-act="toggleLock" aria-pressed="${L}" aria-label="${L?'레시피 잠금 해제':'레시피 잠금'}">${L?I.lock:I.unlock}</button>
@@ -731,7 +788,7 @@ function renderBest(){const b=bag(),L=b.locked,r=b.recipe,el=$('#best');if(!el)r
   :`<div class="g">${RF.map(([k,lab,u,o])=>fld(lab,'','recipe.'+k,{...o,unit:u})).join('')}</div><div class="row"><button type="button" class="btn sm" data-act="pullFinal">03 FINAL LOCK 불러오기 (${b.track.toUpperCase()})</button></div>`}
  </div>`;
 }
-function pullFinal(b){const t=b.track,s=bestStage(b)||b.tune[t][2];Object.assign(b.recipe,{dripper:s.dripper,grind:s.grind,temp:s.temp,bean:s.bean,water:s.water,ice:t==='ice'?s.ice:(b.tune.ice[2].ice||''),time:s.time});if(!b.recipe.date)b.recipe.date=today()}
+function pullFinal(b,st){const t=b.track,a=b.tune[t],s=st||bestStage(b)||a[a.length-1];Object.assign(b.recipe,{dripper:s.dripper,grind:s.grind,temp:s.temp,bean:s.bean,water:s.water,ice:t==='ice'?s.ice:lastIce(b),time:s.time});if(!b.recipe.date)b.recipe.date=today()}
 
 /* ---------- box ---------- */
 let q='',sortBy='recent';
@@ -775,6 +832,7 @@ function storageInfo(){let kb=0;try{kb=((localStorage.getItem(KEY)||'').length*2
 /* ---------- print sheet: 원본 A4 양면을 그대로 인쇄 ---------- */
 function buildPrint(){
  const b=bag(),inf=b.info,size=b.size,cell=size/10,used=usedG(b),pct=Math.round(pctOf(b)),rem=Math.max(0,size-used);
+ const TT=b.tastings,tix=Math.min(Math.max(0,parseInt(b.tst,10)||0),TT.length-1),tp=TT[tix];
  const dp=d=>{if(!inf.openDate||!d)return 'D+0';const t=(new Date(d+'T00:00')-new Date(inf.openDate+'T00:00'))/864e5;return isFinite(t)?'D+'+Math.round(t):''};
  const sh=(no,t,s)=>`<div class="ps-sh"><b>${no}</b><h3>${t}</h3><span>${s}</span></div>`;
  const f=(lab,val,cls='')=>`<div class="ps-f ${cls}"><label>${lab}</label><div>${(val===0||val==null||String(val).trim()==='')?'<span class="pp"></span>':esc(val)}</div></div>`;
@@ -790,9 +848,9 @@ function buildPrint(){
   <div class="ps-jg"><span>남은 <b>${fmt(rem)}</b> g</span><span><b>${pct}</b>% 사용</span><span>약 <b>${b.dose>0?Math.floor(rem/num(b.dose)):0}</b>잔 남음</span><span>기록 <b>${b.log.length}</b>잔 · 사용 ${fmt(used)} g</span><span>1잔 ${fmt(num(b.dose))}g 기준 · ${size===100?'100 g ≈ 5~8잔':'200 g ≈ 10~16잔'}</span></div></div>`;
 
  /* 03 both tracks */
- const trk=k=>`<div class="ps-trk ${k}"><div class="th">${k==='ice'?'✦':'◍'}<b>${k.toUpperCase()}</b><span>3 SHOTS · 튜닝 01 → 02 → 03</span></div>
-  ${b.tune[k].map((s,i)=>{const canIce=k==='ice';
-   return `<div class="ps-st${i===0?' first':''}${i===2?' fin '+k:''}"><div class="ps-sth"><span class="pno">0${i+1}</span><b>${STEPS[i][0]}</b><small>${STEPS[i][1]}</small><span class="pdp">${s.date?dp(s.date):''}</span></div>
+ const trk=k=>`<div class="ps-trk ${k}"><div class="th">${k==='ice'?'✦':'◍'}<b>${k.toUpperCase()}</b><span>${b.tune[k].length} SHOTS · 튜닝 01 → ${pad(b.tune[k].length)}</span></div>
+  ${b.tune[k].map((s,i)=>{const canIce=k==='ice',nst=b.tune[k].length;
+   return `<div class="ps-st${i===0?' first':''}${i===nst-1?' fin '+k:''}"><div class="ps-sth"><span class="pno">${pad(i+1)}</span><b>${stepOf(i,nst)[0]}</b><small>${stepOf(i,nst)[1]}</small><span class="pdp">${s.date?dp(s.date):''}</span></div>
     <div class="ps-pf">${f('날짜',s.date)}${f('드리퍼·필터',s.dripper,'wide')}${f('분쇄도',s.grind)}${f('물 온도',s.temp?fmt(num(s.temp))+'℃':'')}
      ${f('원두',s.bean?s.bean+'g':'')}${f('물',s.water?s.water+'g':'')}${canIce?f('얼음',s.ice?s.ice+'g':''):''}${f('총시간',s.time)}</div>
     <div class="ps-dg"><div class="r"><span>산미</span>${dot(s.acid)}</div><div class="r"><span>단맛</span>${dot(s.sweet)}</div><div class="r"><span>바디</span>${dot(s.body)}</div><div class="r"><span>클린</span>${dot(s.clean)}</div></div>
@@ -807,8 +865,8 @@ function buildPrint(){
  /* 05 flavor */
  const cx=70,cy=64,R=50,rp=(i,r)=>{const a=-Math.PI/2+i*Math.PI/4;return [(cx+r*Math.cos(a)).toFixed(1),(cy+r*Math.sin(a)).toFixed(1)]};
  const ring=r=>Array.from({length:8},(_,i)=>rp(i,r).join(',')).join(' ');
- const poly=Array.from({length:8},(_,i)=>{const a=catAvg(b,i);return rp(i,R*(a||0)/5).join(',')}).join(' ');
- const top3=rated(b).sort((x,y)=>y.v-x.v).slice(0,3);
+ const poly=Array.from({length:8},(_,i)=>{const a=catAvg(tp,i);return rp(i,R*(a||0)/5).join(',')}).join(' ');
+ const top3=rated(tp).sort((x,y)=>y.v-x.v).slice(0,3);
  const radar=`<div class="ps-radar"><svg viewBox="-26 0 192 132" role="img" aria-label="향미 레이더">
    ${[1,2,3,4,5].map(k=>`<polygon points="${ring(R*k/5)}" fill="none" stroke="#DDDAD5" stroke-width="0.5"/>`).join('')}
    ${Array.from({length:8},(_,i)=>{const p=rp(i,R);return `<line x1="${cx}" y1="${cy}" x2="${p[0]}" y2="${p[1]}" stroke="#DDDAD5" stroke-width="0.5"/>`}).join('')}
@@ -816,15 +874,15 @@ function buildPrint(){
    <circle cx="${cx}" cy="${cy}" r="13" fill="#23282B"/><text x="${cx}" y="${cy-1}" text-anchor="middle" font-size="4.6" fill="#fff" letter-spacing="0.6">FLAVOR</text><text x="${cx}" y="${cy+4}" text-anchor="middle" font-size="3.6" fill="#cfcfcf" letter-spacing="0.5">FINGERPRINT</text>
    ${CATS.map((c,i)=>{const p=rp(i,R+10);const short=['플로럴','시트러스','핵과','열대','베리','티·허브','단맛','발효'][i];const anchor=i===0||i===4?'middle':(i<4?'start':'end');return `<text x="${p[0]}" y="${p[1]}" text-anchor="${anchor}" font-size="3.4" fill="#6E7075">${short}</text>`}).join('')}
   </svg><div class="top3"><h5>MY TOP 3</h5>${[0,1,2].map(i=>top3[i]?`<div><span>${i+1}. ${esc(top3[i].d)}</span><span>${esc(top3[i].c)} · ${top3[i].v}</span></div>`:`<div><span>${i+1}.</span><span>—</span></div>`).join('')}</div></div>`;
- const cats=CATS.map((c,ci)=>{const a=catAvg(b,ci);return `<div class="ps-cat"><h4><span class="pt"></span>${esc(c.n)}<span class="avg">${a?a.toFixed(1):'—'}</span></h4>${c.d.map((d,di)=>`<div class="r"><span>${esc(d)}</span>${dot(num(b.flavor[ci+'-'+di]))}</div>`).join('')}</div>`}).join('');
+ const cats=CATS.map((c,ci)=>{const a=catAvg(tp,ci);return `<div class="ps-cat"><h4><span class="pt"></span>${esc(c.n)}<span class="avg">${a?a.toFixed(1):'—'}</span></h4>${c.d.map((d,di)=>`<div class="r"><span>${esc(d)}</span>${dot(num(tp.flavor[ci+'-'+di]))}</div>`).join('')}</div>`}).join('');
 
  /* 06 temp curve */
- const temps=TEMPS.map(([k,lab,sub,col])=>`<div class="ps-tc"><div class="h" style="background:${col}"><b>${lab}</b><span>${sub}</span></div><div class="b">${f('느껴지는 향·맛',b.temp[k].note)}${f('밸런스 메모',b.temp[k].bal)}</div></div>`).join('');
+ const temps=TEMPS.map(([k,lab,sub,col])=>`<div class="ps-tc"><div class="h" style="background:${col}"><b>${lab}</b><span>${sub}</span></div><div class="b">${f('느껴지는 향·맛',tp.temp[k].note)}${f('밸런스 메모',tp.temp[k].bal)}</div></div>`).join('');
 
  /* 07 finish + lock */
  const r=b.recipe;
- const finish=`<div class="ps-07"><div>${f('가장 좋았던 잔 BEST CUP',b.finish.best)}${f('아쉬웠던 잔 WORST CUP',b.finish.worst)}${f('다음 봉지에서 NEXT BAG',b.finish.next)}${f('이 원두를 한 단어로 ONE WORD',b.finish.word)}
-   <div class="ps-row ps-r3" style="margin-top:1.6mm">${f('ICE vs HOT',b.finish.ivh?b.finish.ivh.toUpperCase():'')}${f('재구매',b.finish.rebuy==='yes'?'예':b.finish.rebuy==='no'?'아니오':'')}</div></div>
+ const finish=`<div class="ps-07"><div>${f('가장 좋았던 잔 BEST CUP',tp.finish.best)}${f('아쉬웠던 잔 WORST CUP',tp.finish.worst)}${f('다음 봉지에서 NEXT BAG',tp.finish.next)}${f('이 원두를 한 단어로 ONE WORD',tp.finish.word)}
+   <div class="ps-row ps-r3" style="margin-top:1.6mm">${f('ICE vs HOT',tp.finish.ivh?tp.finish.ivh.toUpperCase():'')}${f('재구매',tp.finish.rebuy==='yes'?'예':tp.finish.rebuy==='no'?'아니오':'')}</div></div>
   <div class="ps-best"><h4>🔒 BEST RECIPE LOCK ${b.locked?'· LOCKED':''}</h4><dl>${RF.filter(([k])=>k!=='sign').map(([k,lab,u])=>`<dt class="${k==='dripper'?'wide':''}">${lab}</dt><dd class="${k==='dripper'?'wide':''}">${r[k]?esc(r[k])+(u||''):'—'}</dd>`).join('')}<dt class="wide">서명</dt><dd class="wide">${esc(r.sign||'')}</dd></dl></div></div>`;
 
  $('#printSheet').innerHTML=`
@@ -836,14 +894,14 @@ function buildPrint(){
   <div class="ps-row ps-r3">${f('로스터 공식 컵노트 ROASTER\'S CUP NOTES',inf.notes)}${f('첫인상·보관 메모 FIRST IMPRESSION',inf.first)}</div>
   ${sh('02',`100 g / 200 g JOURNEY`,'한 잔 기록할 때마다 게이지가 줄어듭니다')}
   ${journey}
-  ${sh('03','ICE / HOT TUNING','1차 → 2차 → 3차로 레시피를 잡고, 그 뒤는 04 로그에')}
+  ${sh('03','ICE / HOT TUNING','기본 3단계에서 시작 — 필요한 만큼 단계를 더하고 마지막 단계를 잠그세요')}
   <div class="ps-duo">${trk('ice')}${trk('hot')}</div>
   <div class="ps-foot"><span>COFFEE LAB SHEET · ${esc(inf.name||'이름 없는 원두')}</span><span>01 / 02 — BEAN IDENTITY · JOURNEY · TUNING</span></div>
  </section>
  <section class="ps">${hd('02')}
   ${sh('04','DAILY POUR LOG','잔마다 한 장 — 봉지를 비울 때까지')}
   ${logTable}
-  ${sh('05','FLAVOR FINGERPRINT','1 아쉬움 ~ 5 강함 — 칠하기만 해도 지문이 됩니다')}
+  ${sh('05','FLAVOR FINGERPRINT',`TASTING ${pad(tix+1)}${tp.label?' · '+esc(tp.label):''} — 1 아쉬움 ~ 5 강함`)}
   <div class="ps-fp">${cats}${radar}</div>
   ${sh('06','TEMP CURVE','HOT 첫 잔 · WARM 식으면 · COOL 마지막 — 온도가 달라지면 향도 달라집니다')}
   <div class="ps-tri">${temps}</div>
@@ -864,7 +922,7 @@ async function copyExp(){const ta=$('#expTa');try{await navigator.clipboard.writ
 async function importData(txt){let o;try{o=JSON.parse(txt)}catch(e){toast('JSON을 읽을 수 없어요');return}
  let list=Array.isArray(o)?o:(o&&Array.isArray(o.bags))?o.bags:(o&&o.info)?[o]:null;
  if(!list||!list.length){toast('원두 데이터가 없어요');return}
- list=list.filter(x=>x&&typeof x==='object').map(x=>fill(newBag(),x));
+ list=list.filter(x=>x&&typeof x==='object').map(x=>normBag(x));
  const mode=($('input[name=imode]:checked')||{}).value||'merge';
  if(mode==='over'){if(!await ask('덮어쓸까요?',`지금 봉지 ${S.bags.length}개가 가져온 ${list.length}개로 바뀝니다.`,'덮어쓰기',true))return;S.bags=list;S.cur=(o.cur&&list.some(b=>b.id===o.cur))?o.cur:list[0].id;toast(`${list.length}개 봉지로 덮어썼어요`)}
  else{let add=0,up=0;list.forEach(nb=>{const i=S.bags.findIndex(x=>x.id===nb.id);if(i<0){S.bags.push(nb);add++}else if((nb.updated||0)>(S.bags[i].updated||0)){S.bags[i]=nb;up++}});toast(`병합 완료 · 새 봉지 ${add} · 갱신 ${up}`)}
@@ -874,14 +932,15 @@ async function doReset(){if(!await ask('전체 초기화','모든 봉지와 잔 
  try{localStorage.removeItem(KEY)}catch(e){}fresh();renderAll();go('bean');saveNow();toast('초기화했어요')}
 
 /* ---------- events ---------- */
-function onField(e){const el=e.target.closest('[data-k]');if(!el||el.readOnly)return;const k=el.dataset.k,b=bag();setPath(b,k,el.value);touch();
+function onField(e){const el=e.target.closest('[data-k]');if(!el||el.readOnly)return;const k=el.dataset.k,b=bag();rset(k,el.value);touch();
  if(k==='dose'||/^log\.\d+\.dose$/.test(k))updateGauge();
  if(k.endsWith('.date')||k==='info.openDate')updateDp();
  if(k==='info.name')renderHeader();
+ if(k==='t.label'){const i=Math.min(Math.max(0,b.tst|0),b.tastings.length-1),c=$('#p-flavor [data-tst="'+i+'"] span');if(c)c.textContent=el.value.trim()||(i+1)+'차 테이스팅';const h=$('#p-flavor .sh small');if(h)h.textContent='테이스팅 '+pad(i+1)+(el.value.trim()?' · '+el.value.trim():'')+' — 1 아쉬움 ~ 5 강함'}
  save();}
 document.addEventListener('input',onField);
 document.addEventListener('change',e=>{if(e.target.id==='impFile'){const f=e.target.files&&e.target.files[0];if(f){const r=new FileReader();r.onload=()=>importData(String(r.result));r.readAsText(f)}e.target.value='';return}onField(e)});
-document.addEventListener('submit',e=>{const f=e.target.closest('.addt');if(!f)return;e.preventDefault();const inp=$('input',f),v=inp.value.trim();if(!v)return;const tags=bag().phases[f.dataset.ph].tags;if(!tags.includes(v))tags.push(v);touch();renderPhases();save();const n=$('#add_'+f.dataset.ph);if(n)n.focus()});
+document.addEventListener('submit',e=>{const f=e.target.closest('.addt');if(!f)return;e.preventDefault();const inp=$('input',f),v=inp.value.trim();if(!v)return;const tags=tr().phases[f.dataset.ph].tags;if(!tags.includes(v))tags.push(v);touch();renderPhases();save();const n=$('#add_'+f.dataset.ph);if(n)n.focus()});
 const ACT={
  sheet:openSheet,closeSheet,newBag:makeBag,
  cup:()=>{const b=bag(),s=bestStage(b);addCup({dose:b.dose,recipe:s?recipeSum(s,b.track==='ice'):''})},
@@ -889,26 +948,32 @@ const ACT={
  cupFrom:(t,d)=>{const b=bag(),s=b.tune[b.track][+d.i];addCup({dose:s.bean||b.dose,recipe:recipeSum(s,b.track==='ice')})},
  delCup:async(t,d)=>{const i=+d.i;if(!await ask(`${i+1}잔 기록을 지울까요?`,'게이지에서도 빠집니다.','삭제',true))return;bag().log.splice(i,1);touch();renderLog();updateGauge();save()},
  lockFinal:async()=>{const b=bag();if(!bestStage(b)){toast('03 ICE/HOT 튜닝을 먼저 채워 주세요');go('bean');return}
-  if(b.locked&&!await ask('인생 레시피를 바꿀까요?','이미 잠긴 레시피를 3차 FINAL LOCK으로 덮어씁니다.','덮어쓰기'))return;
+  if(b.locked&&!await ask('인생 레시피를 바꿀까요?','이미 잠긴 레시피를 마지막으로 채운 단계로 덮어씁니다.','덮어쓰기'))return;
   pullFinal(b);b.locked=true;b.lockedAt=today();touch();renderBest();renderHeader();save();toast('인생 레시피로 잠갔어요 — 향미·커브 탭 07')},
- pullFinal:()=>{const b=bag();pullFinal(b);touch();renderBest();save();toast(b.track.toUpperCase()+' 3차 레시피를 불러왔어요')},
+ pullFinal:()=>{const b=bag();pullFinal(b);touch();renderBest();save();toast(b.track.toUpperCase()+' 레시피를 불러왔어요')},
  toggleLock:async()=>{const b=bag();if(b.locked){if(!await ask('잠금을 풀까요?','레시피를 다시 고칠 수 있게 됩니다.','잠금 해제'))return;b.locked=false}
   else{if(!RF.some(([k])=>b.recipe[k]))pullFinal(b);if(!b.recipe.date)b.recipe.date=today();b.locked=true;b.lockedAt=today()}
   touch();renderBest();renderHeader();save()},
+ addStage:()=>{const b=bag(),a=b.tune[b.track];a.push(st0());touch();renderTuning();save();const cs=$$('#tuning .tc');if(cs.length)cs[cs.length-1].scrollIntoView({block:'center'});toast(`${a.length}차 튜닝 단계를 추가했어요`)},
+ delStage:async(t,d)=>{const b=bag(),a=b.tune[b.track],i=+d.i;if(a.length<=TMIN){toast('기본 3단계는 지울 수 없어요');return}if(!await ask(`${i+1}차 단계를 지울까요?`,'이 단계의 레시피와 점수가 사라집니다.','삭제',true))return;a.splice(i,1);touch();renderTuning();save();toast('단계를 지웠어요')},
+ lockStage:async(t,d)=>{const b=bag(),i=+d.i,s=b.tune[b.track][i];if(!(s.bean||s.water)){toast('이 단계의 원두·물을 먼저 채워 주세요');return}if(b.locked&&!await ask('인생 레시피를 바꿀까요?','이미 잠긴 레시피를 이 단계로 덮어씁니다.','덮어쓰기'))return;pullFinal(b,s);b.locked=true;b.lockedAt=today();touch();renderTuning();renderHeader();renderBest();save();toast(`${i+1}차 레시피로 잠갔어요 — 향미·커브 탭 07`)},
+ addTasting:()=>{const b=bag();b.tastings.push(tasting0());b.tst=b.tastings.length-1;touch();renderFlavor();save();const bar=$('.tsbar');if(bar)bar.scrollLeft=bar.scrollWidth;const n=$('#f_t_label');if(n)n.focus();toast(`${b.tastings.length}차 테이스팅을 추가했어요`)},
+ delTasting:async()=>{const b=bag();if(b.tastings.length<2){toast('테이스팅은 최소 1개가 필요해요');return}const i=Math.min(Math.max(0,b.tst|0),b.tastings.length-1);if(!await ask(`${i+1}차 테이스팅을 지울까요?`,'이 테이스팅의 향미·온도·피니시 기록이 지워집니다.','삭제',true))return;b.tastings.splice(i,1);b.tst=Math.max(0,i-1);touch();renderFlavor();save();toast('테이스팅을 지웠어요')},
  export:doExport,copyExp,importTa:()=>{const v=$('#impTa').value.trim();if(v)importData(v);else toast('붙여넣은 내용이 없어요')},
  print:()=>{saveNow();buildPrint();$('#prNote').hidden=false;try{window.print()}catch(e){}},
  reset:doReset
 };
 document.addEventListener('click',e=>{const t=e.target.closest('button,[data-open]');if(!t||t.closest('.modal'))return;const d=t.dataset,b=bag();
- if(d.dot){const v=+d.v,cur=num(getPath(b,d.dot)),nv=cur===v?0:v;setPath(b,d.dot,nv);touch();
+ if(d.tst!==undefined){b.tst=+d.tst;touch();renderFlavor();save();return}
+ if(d.dot){const v=+d.v,cur=num(rget(d.dot)),nv=cur===v?0:v;rset(d.dot,nv);touch();
   $$('.dot',t.parentElement).forEach(x=>{const xv=+x.dataset.v;x.classList.toggle('on',xv<=nv);x.setAttribute('aria-pressed',xv===nv)});
   if(d.dot.startsWith('flavor.'))updateFlavor();save();return}
  if(d.roast){const v=+d.roast;b.info.roast=b.info.roast===v?0:v;touch();$$('[data-roast]').forEach(x=>{const on=+x.dataset.roast===b.info.roast;x.classList.toggle('on',on);x.setAttribute('aria-checked',on)});save();return}
  if(d.size){b.size=+d.size;b.dose=b.size===100?'15':'18';touch();renderJourney();renderHeader();save();return}
  if(d.track){b.track=d.track;touch();renderTuning();const be=$('#best');if(be&&!b.locked)renderBest();save();return}
  if(d.ltype){const l=b.log[+d.i];l.type=d.ltype;touch();$$('button',t.parentElement).forEach(x=>x.setAttribute('aria-pressed',x.dataset.ltype===l.type));save();return}
- if(d.chip){const tags=b.phases[d.chip].tags,i=tags.indexOf(d.t);if(i<0)tags.push(d.t);else tags.splice(i,1);touch();renderPhases();save();return}
- if(d.pick){const cur=getPath(b,d.pick);setPath(b,d.pick,cur===d.v?'':d.v);touch();$$('button',t.parentElement).forEach(x=>x.setAttribute('aria-pressed',getPath(b,d.pick)===x.dataset.v));save();return}
+ if(d.chip){const tags=tr().phases[d.chip].tags,i=tags.indexOf(d.t);if(i<0)tags.push(d.t);else tags.splice(i,1);touch();renderPhases();save();return}
+ if(d.pick){const cur=rget(d.pick);rset(d.pick,cur===d.v?'':d.v);touch();$$('button',t.parentElement).forEach(x=>x.setAttribute('aria-pressed',rget(d.pick)===x.dataset.v));save();return}
  if(d.sort){sortBy=d.sort;$$('#sortSeg button').forEach(x=>x.setAttribute('aria-selected',x.dataset.sort===sortBy));renderBox();return}
  if(d.tab){go(d.tab);return}
  if(d.open){switchBag(d.open);return}
