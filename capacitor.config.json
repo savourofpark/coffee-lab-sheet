@@ -1,0 +1,13 @@
+{
+  "appId": "com.coffeelab.sheet",
+  "appName": "Coffee Lab",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}
