@@ -85,6 +85,9 @@ input[readonly]{border-bottom-style:solid;border-bottom-color:transparent}
 .seg{display:inline-flex;border:1px solid var(--ink);border-radius:4px;overflow:hidden}
 .seg button{min-height:40px;min-width:64px;border:0;background:#fff;padding:0 14px;font-size:13px;letter-spacing:.08em}
 .seg button+button{border-left:1px solid var(--ink)}
+.seg.sorts button{min-width:0;padding:0 10px;font-size:12.5px;letter-spacing:0}
+.sortrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.sortrow .btn.sm{min-height:40px;padding:0 12px}
 .seg button[aria-selected=true],.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
 
 /* roast */
@@ -334,9 +337,12 @@ input[readonly]{border-bottom-style:solid;border-bottom-color:transparent}
   <div class="sh"><b>☰</b><h2>MY BEAN BOX</h2><small>봉지를 탭하면 그 원두로 전환</small></div>
   <div class="tools">
    <div class="f search" style="padding:0"><label class="lb" for="q">검색</label><input id="q" type="search" placeholder="원두명 · 로스터리 · 산지" autocomplete="off"></div>
-   <div class="seg" role="tablist" aria-label="정렬" id="sortSeg">
-    <button role="tab" data-sort="recent" aria-selected="true">최근</button><button role="tab" data-sort="name" aria-selected="false">이름</button><button role="tab" data-sort="use" aria-selected="false">소진율</button>
+  </div>
+  <div class="sortrow">
+   <div class="seg sorts" role="tablist" aria-label="정렬 기준" id="sortSeg">
+    <button role="tab" data-sort="date" aria-selected="true">기록일</button><button role="tab" data-sort="roaster" aria-selected="false">로스터리</button><button role="tab" data-sort="country" aria-selected="false">국가</button><button role="tab" data-sort="name" aria-selected="false">원두명</button><button role="tab" data-sort="use" aria-selected="false">소진율</button>
    </div>
+   <button type="button" class="btn sm" data-act="sortDir" id="sortDir" aria-label="정렬 방향 바꾸기">최신순 ↓</button>
   </div>
   <div class="bl" id="boxList"></div>
   <button class="btn wide pri" data-act="newBag">+ 새 원두 봉지</button>
@@ -484,9 +490,19 @@ const DB={
  del(id){return this.run('readwrite',s=>s.delete(id))},
  clear(){return this.run('readwrite',s=>s.clear())}
 };
-function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
- im.onload=()=>{const m=1280,k=Math.min(1,m/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.82))};
- im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('image'))};im.src=u})}
+function shrinkSrc(src){return new Promise((res,rej)=>{const im=new Image();
+ im.onload=()=>{const m=1280,k=Math.min(1,m/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.82))};
+ im.onerror=()=>rej(new Error('image'));im.src=src})}
+function shrink(file){const u=URL.createObjectURL(file);return shrinkSrc(u).finally(()=>URL.revokeObjectURL(u))}
+async function shootNative(){const C=window.Capacitor;
+ if(!(C&&C.isNativePlatform&&C.isNativePlatform()&&C.Plugins&&C.Plugins.Camera))return false;
+ const b=bag();
+ for(;;){let p;
+  try{p=await C.Plugins.Camera.getPhoto({quality:85,resultType:'dataUrl',source:'CAMERA',correctOrientation:true,width:1600,saveToGallery:false})}
+  catch(e){const m=(e&&e.message)||'';if(/cancel/i.test(m))return true;if(/denied|permission/i.test(m)){toast('설정에서 카메라 권한을 허용해 주세요');return true}return false}
+  if(!p||!p.dataUrl)return true;
+  try{const d=await shrinkSrc(p.dataUrl),id=uid();await DB.put(id,d);b.photos.push(id);touch();save();renderPhotos()}catch(e){toast('사진을 저장하지 못했어요');return true}
+  if(!await ask(`사진 ${b.photos.length}장 저장`,'다른 면도 이어서 찍을까요?','한 장 더',false,'그만 찍기'))return true}}
 async function addPhotos(files){const b=bag();let n=0;
  for(const f of files){if(!f||!/^image\//.test(f.type||'image/'))continue;try{const d=await shrink(f),id=uid();await DB.put(id,d);b.photos.push(id);n++}catch(e){}}
  if(n){touch();save();renderPhotos();toast(`사진 ${n}장 추가 · 지금 ${b.photos.length}장`)}else toast('사진을 불러오지 못했어요')}
@@ -505,6 +521,74 @@ const aiCfg=()=>{try{const o=JSON.parse(localStorage.getItem(AIKEY)||'{}');retur
 function saveAi(){try{localStorage.setItem(AIKEY,JSON.stringify({key:$('#aiKey').value.trim(),model:$('#aiModel').value.trim()}))}catch(e){}aiInfo()}
 function aiInfo(){const c=aiCfg(),e=$('#aiState');if(e)e.textContent=c.key?'API 키가 저장돼 있어요.':'키가 없으면 사진 분석을 쓸 수 없어요. console.anthropic.com에서 만들 수 있어요.'}
 function aiFill(){try{const o=JSON.parse(localStorage.getItem(AIKEY)||'{}');$('#aiKey').value=o.key||'';$('#aiModel').value=o.model||''}catch(e){}aiInfo()}
+/*PARSER_START*/
+const COUNTRIES=[['에티오피아','ethiopia'],['케냐','kenya'],['콜롬비아','colombia'],['브라질','brazil'],['과테말라','guatemala'],['코스타리카','costa rica'],['파나마','panama'],['르완다','rwanda'],['부룬디','burundi'],['온두라스','honduras'],['엘살바도르','el salvador'],['페루','peru'],['인도네시아','indonesia'],['예멘','yemen'],['탄자니아','tanzania'],['우간다','uganda'],['니카라과','nicaragua'],['멕시코','mexico'],['볼리비아','bolivia'],['에콰도르','ecuador'],['베트남','vietnam'],['인도','india'],['자메이카','jamaica'],['파푸아뉴기니','papua new guinea'],['중국','china'],['태국','thailand'],['라오스','laos'],['도미니카','dominican'],['르완다','rwanda'],['콩고','congo'],['말라위','malawi'],['잠비아','zambia'],['미얀마','myanmar'],['대만','taiwan'],['하와이','hawaii']];
+const VARIETIES=[['핑크 버번',/pink ?bourbon|핑크 ?버번/i],['버번',/bourbon|버번/i],['게이샤',/gei?sha|gesha|게이샤/i],['티피카',/typica|티피카/i],['카투라',/caturra|카투라/i],['카투아이',/catuai|카투아이/i],['SL28',/sl[\s-]?28/i],['SL34',/sl[\s-]?34/i],['파카마라',/pacamara|파카마라/i],['헤이룸',/heirloom|헤이룸|에어룸/i],['카스티요',/castillo|카스티요/i],['시드라',/sidra|시드라/i],['자바',/\bjava\b|자바/],['마라고지페',/maragogipe|마라고지페/i],['파카스',/pacas|파카스/i],['웨웨',/wush ?wush|우슈우슈/i]];
+const PROCESSES=[['무산소 발효',/anaerobic|애너로빅|아나에어로빅|무산소/i],['카보닉 마세레이션',/carbonic|카보닉/i],['웻 헐드',/wet[\s-]?hulled|웻 ?헐/i],['워시드',/washed|워시드|수세식/i],['내추럴',/natural|내추럴|건식/i],['허니',/honey|허니/i]];
+const LABEL_SRC=[['name','원두 ?명|원두 ?이름|bean name|coffee name'],['roaster','로스터리|로스터스|로스터|roastery|roasters?|roasted by'],['origin','원산지|산지|국가|지역|origin|country|region'],['farm','농장|생산자|농부|협동조합|producers?|farm|estate|cooperative'],['variety','품종|variety|varietal'],['process','가공 ?방식|가공|프로세싱|프로세스|processing|process|method'],['alt','고도|해발|altitude|elevation|masl'],['rdate','로스팅 ?(?:일자|날짜|일)|roast(?:ed)? ?(?:on|date)|roasting date|r\/d'],['notes','컵 ?노트|테이스팅 ?노트|향미|풍미|cup notes?|tasting notes?|flavou?r notes?|notes?|flavou?r']];
+const LABEL_RE=new RegExp(LABEL_SRC.map(([k,v])=>`(?<${k}>(?<![a-z])(?:${v})(?![a-z]))`).join('|'),'gi');
+const hasLabel=s=>{LABEL_RE.lastIndex=0;const r=LABEL_RE.test(s);LABEL_RE.lastIndex=0;return r};
+const cleanV=v=>String(v||'').replace(/^[\s:：\-·|]+/,'').replace(/[\s|,;，、]+$/,'').trim();
+function findCountry(t){const l=String(t||'').toLowerCase();let best=null;for(const [ko,en] of COUNTRIES){if(l.includes(ko)||new RegExp('(?<![a-z])'+en+'(?![a-z])').test(l)){if(!best||ko.length>best.length)best=ko}}return best}
+function parseAlt(s){if(!s)return null;s=String(s).replace(/,/g,'');const m=s.match(/(\d{3,5})(?:\s*[-~–]\s*(\d{3,5}))?/);if(!m)return null;
+ const fix=n=>(n>3200&&n%10===0&&n/10<=3200)?n/10:n;const a=fix(+m[1]),b=m[2]?fix(+m[2]):null,v=b?(a+b)/2:a;return v>=200&&v<=3200?Math.round(v):null}
+function parseDate(s){const t=String(s||'');let m=t.match(/(20\d{2})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/);
+ if(!m){const n=t.match(/(?<!\d)(\d{2})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{1,2})(?!\d)/);if(n)m=[n[0],'20'+n[1],n[2],n[3]]}
+ if(!m)return null;const y=+m[1],mo=+m[2],d=+m[3];if(mo<1||mo>12||d<1||d>31)return null;return y+'-'+pad(mo)+'-'+pad(d)}
+const ROASTERY_RE=/coffee roasters?|roastery|roasters|coffee company|로스터스|로스터리|커피 ?컴퍼니|커피 ?로스터/i;
+const PRICE_RE=/(?:₩\s*(\d{1,3}(?:,\d{3})+|\d{4,6}))|(?:(\d{1,3}(?:,\d{3})+|\d{4,6})\s*원)/;
+function parseLabel(text){
+ const lines=String(text||'').split(/\r?\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>x.length>1);
+ const F={},skip=new Set();
+ lines.forEach((ln,i)=>{const ms=[...ln.matchAll(LABEL_RE)];
+  ms.forEach((m,j)=>{const k=Object.keys(m.groups).find(g=>m.groups[g]!==undefined);const end=ms[j+1]?ms[j+1].index:ln.length;let raw=ln.slice(m.index+m[0].length,end);
+   if(k==='notes'){skip.add(i);if(!ms[j+1]&&/[,，、]\s*$/.test(raw)&&lines[i+1]&&!hasLabel(lines[i+1])){raw+=' '+lines[i+1];skip.add(i+1)}}
+   const v=cleanV(raw);if(v&&!F[k])F[k]=v})});
+ const rest=lines.filter((_,i)=>!skip.has(i));const restT=rest.join('\n');
+ const out={};
+ // name
+ if(F.name)out.name=F.name;else{const g=rest.find(l=>l.length>=3&&l.length<=40&&/[A-Za-z가-힣]/.test(l)&&!hasLabel(l)&&!PRICE_RE.test(l)&&!/\d{4}/.test(l)&&!/roast|로스팅/i.test(l)&&!ROASTERY_RE.test(l));if(g){out.name=g;out._nameGuess=true}}
+ // roaster
+ if(F.roaster)out.roaster=F.roaster;else{const l=rest.find(x=>ROASTERY_RE.test(x));if(l&&l.length<=40)out.roaster=l}
+ // origin
+ const oc=findCountry(F.origin)||findCountry(restT);out.origin=oc||F.origin||null;
+ out.farm=F.farm||(rest.find(x=>/washing station|워싱 ?스테이션/i.test(x)&&x.length<=50)||null);
+ // variety
+ if(F.variety)out.variety=F.variety;else{const hit=[];let t=restT;for(const [ko,re] of VARIETIES){if(re.test(t)){hit.push(ko);t=t.replace(re,' ')}}if(hit.length)out.variety=hit.join(', ')}
+ // process
+ const pt=F.process||restT;const ph=PROCESSES.find(([,re])=>re.test(pt));out.process=ph?ph[0]:(F.process||null);
+ // altitude
+ let alt=parseAlt(F.alt);if(!alt){const m=restT.replace(/,/g,'').match(/(\d{3,5}(?:\s*[-~–]\s*\d{3,5})?)\s*(?:m\b|masl|meters?|미터|m\.a\.s\.l)/i);if(m)alt=parseAlt(m[1])}
+ if(alt)out.masl=alt;
+ // roast date
+ let rd=parseDate(F.rdate);if(!rd){const l=rest.find(x=>/roast|로스팅/i.test(x)&&parseDate(x));if(l)rd=parseDate(l)}
+ if(rd)out.roastDate=rd;
+ // roast level
+ const rl=rest.filter(x=>/roast|로스트|로스팅|배전/i.test(x)).join(' ');
+ if(rl){let lv=0;if(/medium[\s-]*light|미디엄[\s-]*라이트|light[\s-]*medium/i.test(rl))lv=3;else if(/medium[\s-]*dark|미디엄[\s-]*다크/i.test(rl))lv=6;else if(/light|라이트|약배전/i.test(rl))lv=2;else if(/medium|미디엄|중배전/i.test(rl))lv=4;else if(/dark|다크|강배전/i.test(rl))lv=7;if(lv)out.roast=lv}
+ // price
+ const pm=text.match(PRICE_RE);if(pm){const n=(pm[1]||pm[2]).replace(/,/g,'');out.shop=Number(n).toLocaleString('ko-KR')+'원'}
+ // notes
+ if(F.notes){const n=cleanV(F.notes.replace(PRICE_RE,''));if(n)out.notes=n.slice(0,140)}
+ if(out._nameGuess&&!Object.keys(out).some(k=>k!=='name'&&k!=='_nameGuess'&&out[k]))delete out.name;
+ return out}
+/*PARSER_END*/
+let OCRW=null;
+function loadOcr(){return new Promise((res,rej)=>{if(window.Tesseract)return res();const s=document.createElement('script');s.src='ocr/tesseract.min.js';s.onload=res;s.onerror=()=>rej(new Error('OCR_MISSING'));document.head.appendChild(s)})}
+async function ocrWorker(log){await loadOcr();if(!OCRW){const base=new URL('ocr/',location.href).href;OCRW=await Tesseract.createWorker(['kor','eng'],1,{workerPath:base+'worker.min.js',corePath:base,langPath:base,gzip:true,cacheMethod:'none',workerBlobURL:false,logger:log})}return OCRW}
+function prepCanvas(src){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const k=Math.min(2,1800/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.25)';x.drawImage(im,0,0,c.width,c.height);res(c)};im.onerror=()=>rej(new Error('image'));im.src=src})}
+async function ocrScan(){const b=bag();
+ if(!b.photos.length){toast('먼저 패키지 사진을 찍어 주세요');return}
+ const ids=b.photos.slice(0,8),ov=busy('글자 읽을 준비 중이에요. 처음엔 조금 걸려요.');let cur=0;
+ try{
+  const w=await ocrWorker(m=>{if(m&&m.status==='recognizing text'){const p=$('p',ov);if(p)p.textContent=`${cur}/${ids.length}번째 사진 읽는 중 ${Math.round(m.progress*100)}%`}});
+  let text='';
+  for(let i=0;i<ids.length;i++){cur=i+1;const src=await DB.get(ids[i]);if(!src)continue;const cv=await prepCanvas(src);const r=await w.recognize(cv);text+='\n'+(r.data.text||'')}
+  ov.remove();
+  if(!text.trim()){toast('사진에서 글자를 찾지 못했어요. 라벨이 크게 나오게 다시 찍어 보세요');return}
+  reviewScan(parseLabel(text),text)
+ }catch(e){ov.remove();await ask('글자를 읽지 못했어요',(e&&e.message)==='OCR_MISSING'?'글자 읽기 파일이 들어 있지 않은 버전이에요. 안드로이드 앱에서 사용해 주세요.':((e&&e.message)||'알 수 없는 오류'),'확인')}
+}
 function scanPrompt(){return `위 사진들은 커피 원두 한 봉지의 패키지(앞면, 뒷면, 라벨, 스티커)입니다. 사진에 실제로 인쇄되어 있는 정보만 읽어서 JSON 객체 하나로만 답하세요. 설명이나 코드블록은 쓰지 마세요.
 키: name(원두명), roaster(로스터리), origin(국가·지역), farm(농장·프로듀서·워싱스테이션), variety(품종), process(가공방식), masl(고도, 숫자만, 범위면 가운데 값), roastDate(로스팅 날짜 YYYY-MM-DD, 연도가 없으면 올해로 추정), roast(배전도 1~8 정수, 1이 가장 라이트. 라이트=2, 미디엄라이트=3, 미디엄=4, 미디엄다크=6, 다크=7 으로 환산하고 포장에 배전도 표기가 있을 때만), shop(가격이나 구매처가 적혀 있을 때만), notes(로스터가 적은 컵노트·향미 설명, 쉼표로 구분).
 보이지 않거나 확실하지 않은 항목은 반드시 null로 두세요. 추측해서 채우지 마세요. 오늘 날짜는 ${today()}입니다.`}
@@ -526,9 +610,9 @@ async function scan(){const b=bag();
  }catch(e){ov.remove();const msg=(e&&e.message)||'알 수 없는 오류';await ask('분석하지 못했어요',/Failed to fetch|NetworkError|Load failed/i.test(msg)?'인터넷 연결을 확인해 주세요.':msg,'확인')}
 }
 let RV=[];
-function reviewScan(r){const b=bag();RV=[];
+function reviewScan(r,raw){const b=bag();RV=[];
  const add=(label,path,val,show)=>{if(val==null||val==='')return;const cur=getPath(b,path);if(String(cur||'')===String(val))return;RV.push({label,path,val,show:show||String(val),cur:cur?String(cur):''})};
- add('원두명','info.name',r.name&&String(r.name).trim());
+ add(r._nameGuess?'원두명(추정)':'원두명','info.name',r.name&&String(r.name).trim());
  add('로스터리','info.roaster',r.roaster&&String(r.roaster).trim());
  add('국가·산지','info.origin',r.origin&&String(r.origin).trim());
  add('농장·프로듀서','info.farm',r.farm&&String(r.farm).trim());
@@ -539,11 +623,12 @@ function reviewScan(r){const b=bag();RV=[];
  const ro=Math.round(num(r.roast));if(ro>=1&&ro<=8)add('배전도','info.roast',ro,'배전도 '+ro+' / 8');
  add('구매처·가격','info.shop',r.shop&&String(r.shop).trim());
  add('로스터 공식 컵노트','info.notes',r.notes&&String(r.notes).trim());
- if(!RV.length){toast('사진에서 새로 채울 내용을 찾지 못했어요');return}
+ if(!RV.length){toast('사진에서 새로 채울 내용을 찾지 못했어요. 라벨이 크게 나오게 다시 찍어 보세요');return}
  closeSheet();const ov=document.createElement('div');ov.className='ov';ov.id='sheetOv';
  ov.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rvt"><div class="bar"></div><h3 id="rvt">사진에서 읽은 내용</h3>
  <p class="cap" style="margin:0 0 6px">체크한 항목만 기록에 넣어요. 이미 적어 둔 칸은 기본으로 체크를 꺼 두었어요.</p>
  ${RV.map((x,i)=>`<label class="rvrow"><input type="checkbox" data-rv="${i}"${x.cur?'':' checked'}><span><b>${esc(x.label)}</b><span class="v">${esc(x.show)}</span><small>${x.cur?'현재: '+esc(x.cur):'비어 있음'}</small></span></label>`).join('')}
+ ${raw?`<details style="margin-top:10px"><summary class="cap">읽은 글자 전체 보기</summary><pre style="white-space:pre-wrap;font-size:12px;color:var(--mute);margin:6px 0 0">${esc(raw.trim())}</pre></details>`:''}
  <button type="button" class="btn pri wide" data-act="applyRv">선택한 내용 넣기</button><button type="button" class="btn wide" data-act="closeSheet">취소</button></div>`;
  ov.addEventListener('click',e=>{if(e.target===ov)closeSheet()});$('#layer').appendChild(ov)}
 function applyRv(){const b=bag();let n=0;$$('#sheetOv [data-rv]').forEach(c=>{if(c.checked){const x=RV[+c.dataset.rv];setPath(b,x.path,x.val);n++}});
@@ -589,8 +674,9 @@ function renderBean(){const b=bag();
   <div class="g g2">${fld('로스터 공식 컵노트',"ROASTER'S CUP NOTES",'info.notes',{ta:1})}${fld('첫인상·보관 메모','FIRST IMPRESSION','info.first',{ta:1})}</div>
   <div class="photos"><span class="lb">패키지 사진 <em>PACKAGE PHOTOS</em><i id="phCount"></i></span>
    <div class="pgrid" id="pgrid"></div>
-   <div class="row"><button type="button" class="btn sm" data-act="shoot">${I.cam}촬영</button><button type="button" class="btn sm" data-act="pick">앨범에서 추가</button><button type="button" class="btn sm pri" data-act="scan">사진으로 기록 채우기</button></div>
-   <p class="cap">여러 장 찍을 수 있어요. 앞면·뒷면·스티커를 따로 찍으면 더 잘 읽어요. 읽은 내용은 확인한 뒤에만 기록에 들어가요.</p></div>
+   <div class="row"><button type="button" class="btn sm" data-act="shoot">${I.cam}촬영</button><button type="button" class="btn sm" data-act="pick">앨범에서 추가</button></div>
+   <div class="row"><button type="button" class="btn sm pri" data-act="ocr">사진 글자 읽어서 채우기</button><button type="button" class="btn sm" data-act="scan">Claude로 읽기</button></div>
+   <p class="cap">‘촬영’을 누르면 바로 카메라가 켜져요. 여러 장 찍을 수 있어요. ‘글자 읽어서 채우기’는 폰 안에서 처리해서 키도 인터넷도 필요 없어요. 읽은 내용은 확인한 뒤에만 기록에 들어가요.</p></div>
  </div>
  ${sh('02','100 g / 200 g JOURNEY','한 잔 기록할 때마다 게이지가 줄어듭니다')}
  <div class="card" id="journey"></div>
@@ -718,22 +804,26 @@ function renderBest(){const b=bag(),L=b.locked,r=b.recipe,el=$('#best');if(!el)r
 function pullFinal(b){const t=b.track,s=b.tune[t][2];Object.assign(b.recipe,{dripper:s.dripper,grind:s.grind,temp:s.temp,bean:s.bean,water:s.water,ice:t==='ice'?s.ice:'',time:s.time});if(!b.recipe.date)b.recipe.date=today()}
 
 /* ---------- box ---------- */
-let q='',sortBy='recent';
+let q='',sortBy='date',sortAsc=false;
+const ymd=t=>{const d=new Date(t||0);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 function renderBox(){const ql=q.trim().toLowerCase();
  const list=S.bags.filter(b=>!ql||[b.info.name,b.info.roaster,b.info.origin,b.info.variety].join(' ').toLowerCase().includes(ql))
-  .sort((a,b)=>sortBy==='name'?(a.info.name||'~').localeCompare(b.info.name||'~','ko'):sortBy==='use'?pctOf(b)-pctOf(a):b.updated-a.updated);
+  ;
+ const KEYS={date:b=>b.created||0,roaster:b=>b.info.roaster||'',country:b=>b.info.origin||'',name:b=>b.info.name||'',use:b=>pctOf(b)},kf=KEYS[sortBy]||KEYS.date;
+ list.sort((a,b)=>{const x=kf(a),y=kf(b);if(typeof x==='string'){if(!x&&!y)return 0;if(!x)return 1;if(!y)return -1;const c=x.localeCompare(y,'ko');return sortAsc?c:-c}const c=x-y;return sortAsc?c:-c});
+ const dirLabel={date:['오래된순 ↑','최신순 ↓'],use:['적게 쓴 순 ↑','많이 쓴 순 ↓']}[sortBy]||['가나다순 ↑','가나다 역순 ↓'];const db=$('#sortDir');if(db)db.textContent=sortAsc?dirLabel[0]:dirLabel[1];
  $('#boxList').innerHTML=list.length?list.map(b=>{const p=pctOf(b),last=b.log.length?b.log[b.log.length-1].date:'';return `<div class="bcw">
   <button type="button" class="bc${b.id===S.cur?' cur':''}" data-open="${esc(b.id)}"><b>${esc(b.info.name||'이름 없는 원두')}</b><span class="m">${esc([b.info.roaster,b.info.origin].filter(Boolean).join(' · ')||'로스터리 미입력')} · ${b.size}g</span>
   <span class="ub${p>=80?' hot':''}" aria-label="소진율 ${Math.round(p)}%"><i style="width:${p}%"></i></span>
-  <span class="mm"><span class="tn">${Math.round(p)}% 사용</span><span>개봉 ${esc(b.info.openDate||'—')}</span><span>마지막 잔 ${esc(last||'없음')}</span>${b.locked?'<span class="lk">LOCKED</span>':''}</span></button>
+  <span class="mm"><span class="tn">${Math.round(p)}% 사용</span><span>기록 ${ymd(b.created)}</span><span>개봉 ${esc(b.info.openDate||'—')}</span><span>마지막 잔 ${esc(last||'없음')}</span>${b.locked?'<span class="lk">LOCKED</span>':''}</span></button>
   <button type="button" class="ic" data-del="${esc(b.id)}" aria-label="${esc(b.info.name||'이름 없는 원두')} 삭제">${I.trash}</button></div>`}).join(''):`<p class="empty">찾는 원두가 없어요.</p>`;
 }
 
 /* ---------- overlays ---------- */
 function toast(m){const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
-function ask(title,msg,ok='확인',danger=false){return new Promise(res=>{const ov=document.createElement('div');ov.className='ov';ov.style.alignItems='center';
- ov.innerHTML=`<div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="mt"><h3 id="mt"></h3><p></p><div class="row"><button type="button" class="btn" data-r="0">취소</button><button type="button" class="btn ok${danger?' danger':''}" data-r="1"></button></div></div>`;
- $('h3',ov).textContent=title;$('p',ov).textContent=msg;$('.ok',ov).textContent=ok;
+function ask(title,msg,ok='확인',danger=false,cancel='취소'){return new Promise(res=>{const ov=document.createElement('div');ov.className='ov';ov.style.alignItems='center';
+ ov.innerHTML=`<div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="mt"><h3 id="mt"></h3><p></p><div class="row"><button type="button" class="btn cn" data-r="0"></button><button type="button" class="btn ok${danger?' danger':''}" data-r="1"></button></div></div>`;
+ $('.cn',ov).textContent=cancel;$('h3',ov).textContent=title;$('p',ov).textContent=msg;$('.ok',ov).textContent=ok;
  ov.addEventListener('click',e=>{const r=e.target.closest('[data-r]');if(r||e.target===ov){e.stopPropagation();ov.remove();res(!!(r&&r.dataset.r==='1'))}});
  $('#layer').appendChild(ov);$('.ok',ov).focus();})}
 function openSheet(){closeSheet();const ov=document.createElement('div');ov.className='ov';ov.id='sheetOv';
@@ -794,7 +884,8 @@ document.addEventListener('change',e=>{
 document.addEventListener('submit',e=>{const f=e.target.closest('.addt');if(!f)return;e.preventDefault();const inp=$('input',f),v=inp.value.trim();if(!v)return;const tags=bag().phases[f.dataset.ph].tags;if(!tags.includes(v))tags.push(v);touch();renderPhases();save();const n=$('#add_'+f.dataset.ph);if(n)n.focus()});
 const ACT={
  sheet:openSheet,closeSheet,newBag:makeBag,
- shoot:()=>$('#shootIn').click(),pick:()=>$('#pickIn').click(),scan,applyRv,
+ shoot:async()=>{if(!await shootNative())$('#shootIn').click()},pick:()=>$('#pickIn').click(),scan,ocr:ocrScan,applyRv,
+ sortDir:()=>{sortAsc=!sortAsc;renderBox()},
  cup:()=>{const b=bag(),s=bestStage(b);addCup({dose:b.dose,recipe:s?recipeSum(s,b.track==='ice'):''})},
  addRow:()=>addCup({}),
  cupFrom:(t,d)=>{const b=bag(),s=b.tune[b.track][+d.i];addCup({dose:s.bean||b.dose,recipe:recipeSum(s,b.track==='ice')})},
@@ -819,7 +910,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-ope
  if(d.ltype){const l=b.log[+d.i];l.type=d.ltype;touch();$$('button',t.parentElement).forEach(x=>x.setAttribute('aria-pressed',x.dataset.ltype===l.type));save();return}
  if(d.chip){const tags=b.phases[d.chip].tags,i=tags.indexOf(d.t);if(i<0)tags.push(d.t);else tags.splice(i,1);touch();renderPhases();save();return}
  if(d.pick){const cur=getPath(b,d.pick);setPath(b,d.pick,cur===d.v?'':d.v);touch();$$('button',t.parentElement).forEach(x=>x.setAttribute('aria-pressed',getPath(b,d.pick)===x.dataset.v));save();return}
- if(d.sort){sortBy=d.sort;$$('#sortSeg button').forEach(x=>x.setAttribute('aria-selected',x.dataset.sort===sortBy));renderBox();return}
+ if(d.sort){sortBy=d.sort;sortAsc=!(d.sort==='date'||d.sort==='use');$$('#sortSeg button').forEach(x=>x.setAttribute('aria-selected',x.dataset.sort===sortBy));renderBox();return}
  if(d.view){viewPhoto(d.view);return}
  if(d.delph){delPhoto(d.delph);return}
  if(d.tab){go(d.tab);return}
